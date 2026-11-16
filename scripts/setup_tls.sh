@@ -9,8 +9,7 @@ set -euo pipefail
 CERT_DIR="${1:-/etc/netconf-tls}"
 TLS_PORT="${2:-6513}"
 # Client cert CN becomes the NETCONF username (cert-to-name). This name gets full access
-# through NACM below. A cert with CN=root would map to sysrepo's NACM-recovery user, which
-# bypasses NACM, so neither the self-signed cert nor a provisioned one should use it.
+# through NACM below.
 CLIENT_CN="${CLIENT_CN:-o1-admin}"
 # Second client identity: CN of client-hybrid-odu.crt, the user name the ru
 # profile's NACM places in the hybrid-odu group.
@@ -184,22 +183,6 @@ EOF
 
 echo "Applying TLS endpoint config (port ${TLS_PORT}) to sysrepo running datastore ..."
 sysrepocfg --edit "$TLS_XML" --datastore running -f xml
-
-# Warn when the client identity is the recovery user. A cert dir kept from an older image
-# (e.g. a docker volume) still holds a self-signed client.crt with CN=root, and nothing
-# regenerates it while ca.crt exists.
-if [ "$CLIENT_CN" = root ]; then
-    echo "WARNING: CLIENT_CN=root is sysrepo's NACM recovery user, which bypasses NACM." >&2
-elif [ -e "$CERT_DIR/client.crt" ]; then
-    cert_cn="$(openssl x509 -in "$CERT_DIR/client.crt" -noout -subject -nameopt multiline |
-        while read -r key _ value; do
-            if [ "$key" = commonName ]; then printf '%s' "$value"; fi
-        done)"
-    if [ "$cert_cn" = root ]; then
-        echo "WARNING: $CERT_DIR/client.crt has CN=root, sysrepo's NACM recovery user, which bypasses NACM." \
-            "Delete the cert dir (e.g. docker compose down -v) to regenerate it with CN=$CLIENT_CN." >&2
-    fi
-fi
 
 # Applies to provisioned certs too: issue the client cert with CN=$CLIENT_CN. A CN the
 # profile's NACM places in another group (e.g. mplane, read-only in the ru profile) keeps

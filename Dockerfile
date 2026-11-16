@@ -72,11 +72,19 @@ RUN cd /opt/dev && \
     xargs -a deb_packages.txt -I{} cp "{}" /out/libyang/
 
 # sysrepo
+# sysrepo's NACM recovery user (default root) bypasses NACM. libnetconf2 cuts a cert's CN
+# at the first "/" (OpenSSL) or "," (mbedTLS), so no client cert maps to a name holding
+# both, and every NETCONF session is subject to NACM. Local sysrepocfg sessions have no
+# NACM user and still bypass it. The grep fails the build if the option did not apply.
 RUN cd /opt/dev && \
     git clone --branch ${SYSREPO_TAG} https://github.com/sysrepo/sysrepo.git && \
-    cd sysrepo && apkg build -b && \
+    cd sysrepo && \
+    recovery_user='nacm/recovery,unreachable' && \
+    sed -i "s|-DSYSREPO_GROUP=sysrepo|& -DNACM_RECOVERY_USER=$recovery_user|" distro/pkg/deb/rules && \
+    apkg build -b && \
     find pkg/pkgs/ubuntu-${OS_VERSION} -type f -name "*.deb" > deb_packages.txt && \
     dpkg -i $(cat deb_packages.txt) && \
+    grep -qaF "$recovery_user" /usr/lib/*/libsysrepo.so.* && \
     mkdir -p /out/sysrepo && \
     xargs -a deb_packages.txt -I{} cp "{}" /out/sysrepo/
 

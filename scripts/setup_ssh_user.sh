@@ -69,7 +69,7 @@ EOF
 
     sysrepocfg --edit "$USER_XML" --datastore running -f xml
 
-    # Full NACM access through the shared "o1-admin" group, not the recovery user root.
+    # Full NACM access through the shared "o1-admin" group.
     /usr/local/bin/nacm_admin.sh grant "$username"
 
     echo "NETCONF SSH user '$username' configured."

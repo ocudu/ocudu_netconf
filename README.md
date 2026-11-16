@@ -53,7 +53,7 @@ The cert dir (default `/etc/netconf-tls`, override with `--tls-cert-dir <path>`)
 
 The trust model is the same in both modes: the server accepts any client cert that chains to the trusted `ca.crt`, and the cert's Common Name becomes the NETCONF username via the `cert-to-name` mapping (`map-type=common-name`). In self-signed mode those are the two auto-generated client certs; in operator-provisioned mode it's anyone holding a cert signed by your CA — provision and revoke accordingly. The name in `CLIENT_CN` (default `o1-admin`) gets full access through NACM (group `o1-admin`), unless the profile's NACM already places it in another group. Changing `CLIENT_CN` or dropping `--enable-tls` revokes that grant on the next start.
 
-Do not issue client certs with `CN=root`: that maps to sysrepo's recovery user, which bypasses NACM. A cert dir kept from an older image (e.g. a docker volume) can still hold a self-signed `client.crt` with `CN=root`; the container warns at startup, and deleting the dir (e.g. `docker compose down -v`) regenerates it.
+Every NETCONF session is subject to NACM: the image builds sysrepo with a NACM recovery user that no SSH login or cert CN can produce, so `root` is an ordinary user. A cert dir kept from an older image (e.g. a docker volume) can still hold a self-signed `client.crt` with `CN=root`, which now gets only the NACM defaults; deleting the dir (e.g. `docker compose down -v`) regenerates it with `CN=o1-admin`. To recover from a NACM config that locks everyone out, edit it locally with `sysrepocfg` inside the container, which NACM does not apply to.
 
 Self-signed mode issues two client identities:
 
