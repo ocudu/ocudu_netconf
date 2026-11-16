@@ -138,14 +138,20 @@ netopeer2's own `setup.sh`. netopeer2 >= 2.8 uses the module to emit a `netconf-
 notification on the default NETCONF stream around subscription-management RPCs; OpenDaylight-based
 controllers cannot parse these notifications (namespace `urn:cesnet:netopeer-notifcations`) and
 abort the NETCONF mount on them. YangTools also rejects the module itself because of its
-mandatory `session-type` augment (RFC 7950 section 7.17). netopeer2 silently skips the
-notifications when the module is absent, and they cannot be filtered per subscription
-(CESNET/netopeer2#1789).
+mandatory `session-type` augment (RFC 7950 section 7.17). netopeer2 skips the notifications
+when the module is absent (except call-home endpoint-fail, see below), and they cannot be
+filtered per subscription (CESNET/netopeer2#1789).
 
 Consequences of the removal:
 
 - no `netconf-rpc-execution` notifications
-- no `netconf-call-home-endpoint-fail` notification
+- no `netconf-call-home-endpoint-fail` notification; instead, each time a call-home endpoint
+  exhausts its `max-attempts` (3 by default) against an unreachable manager, netopeer2 logs
+  ```
+  [ERR]: LY: No module connected with the prefix "netopeer-notifications" found (prefix format JSON module names).
+  [ERR]: NP: Failed to create a notification.
+  ```
+  This is harmless noise.
 - no `session-type` leaf in `netconf-session-start` / `netconf-session-end`
 - `ietf-netconf-notifications` itself is unaffected
 
