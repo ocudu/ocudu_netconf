@@ -184,6 +184,20 @@ EOF
 echo "Applying TLS endpoint config (port ${TLS_PORT}) to sysrepo running datastore ..."
 sysrepocfg --edit "$TLS_XML" --datastore running -f xml
 
+# Warn when client.crt is not CLIENT_CN's cert: that client silently gets only the NACM
+# defaults. A cert dir kept from an older image (e.g. a docker volume) still holds a
+# self-signed client.crt with CN=root, and nothing regenerates it while ca.crt exists.
+if [ -e "$CERT_DIR/client.crt" ]; then
+    cert_cn="$(openssl x509 -in "$CERT_DIR/client.crt" -noout -subject -nameopt multiline |
+        while read -r key _ value; do
+            if [ "$key" = commonName ]; then printf '%s' "$value"; fi
+        done)"
+    if [ "$cert_cn" != "$CLIENT_CN" ]; then
+        echo "WARNING: $CERT_DIR/client.crt has CN=$cert_cn, which gets no NACM grant (only CN=$CLIENT_CN does)." \
+            "Delete the cert dir (e.g. docker compose down -v) to regenerate it." >&2
+    fi
+fi
+
 # Applies to provisioned certs too: issue the client cert with CN=$CLIENT_CN. A CN the
 # profile's NACM places in another group (e.g. mplane, read-only in the ru profile) keeps
 # that group's access; o1-admin's permit-all would otherwise allow the writes it denies.
