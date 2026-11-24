@@ -122,10 +122,11 @@ printf '[%s]:%s %s\n' ocudu-netconf 830 "$(cut -d' ' -f1,2 ./ssh_host_ed25519_ke
 ```
 
 Any unencrypted encoding `ssh-keygen` writes is accepted (OpenSSH, `-m PEM`, `-m PKCS8`); an
-encrypted one is refused, not prompted for. Use ed25519 or ecdsa — an RSA key is recorded in
-`known_hosts` as `ssh-rsa` but offered as `rsa-sha2-512`/`rsa-sha2-256`, so a client narrowing
-to the recorded name cannot negotiate it. Mounting one is warned about, not refused: it still
-serves clients that handle the mismatch, but the O1 adapter will not verify it.
+encrypted one is refused, not prompted for. An RSA key is recorded in `known_hosts` as `ssh-rsa`
+but offered as `rsa-sha2-512`/`rsa-sha2-256`, so a client that narrows the host key algorithms
+to the recorded name cannot negotiate it. ed25519 and ecdsa avoid this issue. The O1 adapter
+handles it from ocudu_o1_adapter!118 on; older adapters cannot verify an RSA key. Mounting one
+is warned about, not refused.
 
 Mount the key `0400`. Under Kubernetes the pod needs a `fsGroup`: the kubelet chowns the
 projected Secret to `root:<fsGroup>` and widens the mode so the server (uid 1000) can read it.

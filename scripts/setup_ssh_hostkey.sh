@@ -11,7 +11,7 @@ GENERATED_KEY="${2:-/etc/netconf-running/ssh_host_ed25519_key}"
 
 # The key replaces netopeer2's RSA genkey in the keystore entry 'genkey' the SSH endpoint refers
 # to by name, so no endpoint config changes. That genkey is created at image build, so it is the
-# same in every container, and no verifying client can negotiate RSA; it is never served.
+# same in every container and is never served.
 # One entry holds one key: take the first of the names 'ssh-keygen -A' writes, strongest first.
 HOST_KEY=""
 for candidate in \
@@ -73,7 +73,7 @@ case "$(head -1 "$KEY_COPY")" in
 esac
 
 if [ "$(printf '%s' "$PUBLIC_KEY" | awk '{print $1}')" = "ssh-rsa" ]; then
-    echo "Warning: '$HOST_KEY' is an RSA key. known_hosts records it as 'ssh-rsa' but this server offers only rsa-sha2-256/512, so the O1 adapter cannot verify it — provision ed25519 or ecdsa instead." >&2
+    echo "Warning: '$HOST_KEY' is an RSA key, which this server offers only as rsa-sha2-256/512. A client that narrows the host key algorithms to the 'ssh-rsa' recorded in known_hosts, such as an O1 adapter older than ocudu_o1_adapter!118, cannot verify it." >&2
 fi
 
 # Derived from the copy, not from a '.pub': a Secret usually carries the private key alone.
