@@ -67,6 +67,11 @@ Environment variables:
                     only while this value, the --custom-config file and the installed YANG
                     modules are unchanged; otherwise the server starts from --custom-config.
                     Default: unset.
+  NETCONF_LISTEN_TIMEOUT
+                    Seconds the server gets to open all its listen ports after it starts; when one
+                    is not open by then (e.g. the port is taken or below
+                    net.ipv4.ip_unprivileged_port_start), the container stops with an error.
+                    Default: 30.
 EOF
 }
 
@@ -422,12 +427,50 @@ if [ -n "$CALLHOME_TARGET" ]; then
     /usr/local/bin/setup_callhome.sh "$CALLHOME_HOST" "$CALLHOME_PORT" || exit 1
 fi
 
+# The port of every listen endpoint, defaults included.
+LISTEN_PORTS="$(sysrepocfg -X -e report-all \
+        -x "/ietf-netconf-server:netconf-server/listen/endpoints/endpoint/*/tcp-server-parameters/local-bind/local-port" |
+    sed -n 's:.*<local-port>\([0-9]*\)</local-port>.*:\1:p' | sort -u)"
+
+# True once the server holds a listening socket on the port: a socket of its own, so another
+# process that holds the port (e.g. on a shared host network) does not count.
+server_listens_on() {
+    local port_hex inodes fd
+    port_hex="$(printf '%04X' "$1")"
+    inodes=" "
+    for fd in /proc/"$NP_PID"/fd/*; do
+        case "$(readlink "$fd" 2>/dev/null)" in
+            socket:\[*\]) inodes="$inodes$(readlink "$fd" | tr -dc 0-9) " ;;
+        esac
+    done
+    cat /proc/net/tcp /proc/net/tcp6 2>/dev/null |
+        awk -v port=":$port_hex" -v inodes="$inodes" \
+            'substr($2, length($2) - 4) == port && $4 == "0A" && index(inodes, " " $10 " ") { found = 1 }
+             END { exit !found }'
+}
+
 echo "Starting netconf server .."
 # Default pidfile lives under /run (root-owned) --> overwrite with /tmp
 # In the background: bash runs a trap only once the foreground command returns, and wait
 # returns as soon as a trapped signal arrives.
 netopeer2-server -v2 -d -p /tmp/netopeer2-server.pid &
 NP_PID=$!
+
+# netopeer2 logs a port it cannot bind and keeps running without that endpoint, which looks
+# healthy from outside. Stop instead, so the failure shows (and a supervisor restarts it).
+LISTEN_DEADLINE=$((SECONDS + ${NETCONF_LISTEN_TIMEOUT:-30}))
+for port in $LISTEN_PORTS; do
+    until server_listens_on "$port"; do
+        kill -0 "$NP_PID" 2>/dev/null || break 2
+        if [ "$SECONDS" -ge "$LISTEN_DEADLINE" ]; then
+            echo "Error: The netconf server does not listen on port $port." >&2
+            cleanup
+            exit 1
+        fi
+        sleep 0.5
+    done
+done
+
 wait "$NP_PID"
 NP_STATUS=$?
 

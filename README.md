@@ -81,7 +81,9 @@ The SSH endpoint listens on port `830` and the TLS endpoint on `6513`. `--port <
 `--tls-port <port>` change them, for example where the container shares the host's network and
 those ports are taken, or where the container may not bind a port below 1024 (Kubernetes allows
 that only with the `net.ipv4.ip_unprivileged_port_start` sysctl). The options apply on every
-start, so a port kept in the saved running config follows them.
+start, so a port kept in the saved running config follows them. When the server cannot open a
+listen port within `NETCONF_LISTEN_TIMEOUT` seconds (default 30) of its start, for example because
+the port is taken, the container stops with an error instead of running without that endpoint.
 
 ```
 $ docker run -it -p 8830:8830 ocudu-netconf/ocudu-netconf:latest --config gnb --port 8830
