@@ -14,6 +14,8 @@ TLS_ENABLED=0
 TLS_CERT_DIR=/etc/netconf-tls
 CALLHOME_TARGET=""
 SSH_HOSTKEY_DIR=/etc/netconf-ssh
+SSH_PORT=830
+TLS_PORT=6513
 NETCONF_SSH_USERNAME="${NETCONF_SSH_USERNAME:-}"
 NETCONF_SSH_PASSWORD="${NETCONF_SSH_PASSWORD:-}"
 if [ -n "$NETCONF_SSH_USERNAME" ] || [ -n "$NETCONF_SSH_PASSWORD" ]; then
@@ -28,13 +30,13 @@ usage() {
 Usage:
   $0 --config <gnb|cu|cucp|cuup|du|ru> [--custom-config <path>] [--running-config <path>]
      [--enable-tls] [--tls-cert-dir <path>] [--enable-callhome <host>[:<port>]]
-     [--ssh-hostkey-dir <path>]
+     [--ssh-hostkey-dir <path>] [--port <port>] [--tls-port <port>]
 
 Options:
   --config          Select the built-in YANG/profile setup and bundled config.
   --custom-config   Override the initial config XML loaded on first start (must be compatible with --config profile).
   --running-config  Override the internal persisted running-config path.
-  --enable-tls      Enable a NETCONF-over-TLS listen endpoint on port 6513 alongside the default SSH endpoint.
+  --enable-tls      Enable a NETCONF-over-TLS listen endpoint alongside the default SSH endpoint.
   --tls-cert-dir    Directory containing ca.crt, server.crt, server.key, client.crt (default: /etc/netconf-tls).
   --enable-callhome Dial the given NETCONF call-home manager (RFC 8071); <host> is an IPv4 address or a
                     hostname (no IPv6 literal), port defaults to 4334.
@@ -42,6 +44,9 @@ Options:
                     ssh_host_rsa_key, the SSH host key the server presents (default:
                     /etc/netconf-ssh). Without one an ed25519 key is generated on first start
                     next to the running config and reused while that is kept.
+  --port            Port of the default SSH listen endpoint (default: 830). Applied on every start,
+                    so it replaces a port kept in the saved running config.
+  --tls-port        Port of the TLS listen endpoint (default: 6513).
   -h, --help        Show this help message.
 
 Environment variables:
@@ -197,6 +202,26 @@ while [ $# -gt 0 ]; do
             fi
             SSH_HOSTKEY_DIR="$1"
             ;;
+        --port|--tls-port)
+            OPTION="$1"
+            shift
+            case "$1" in
+                ''|*[!0-9]*)
+                    echo "Error: $OPTION needs a port number." >&2
+                    usage
+                    exit 1
+                    ;;
+            esac
+            if [ "$1" -lt 1 ] || [ "$1" -gt 65535 ]; then
+                echo "Error: $OPTION port $1 is out of range (1-65535)." >&2
+                exit 1
+            fi
+            if [ "$OPTION" = --port ]; then
+                SSH_PORT="$((10#$1))"
+            else
+                TLS_PORT="$((10#$1))"
+            fi
+            ;;
         -h|--help)
             usage
             exit 0
@@ -346,6 +371,18 @@ elif [ -e "$NETCONF_SSH_USER_STATE" ]; then
     rm -f "$NETCONF_SSH_USER_STATE"
 fi
 
+# On every start, so a port kept in the saved config follows the option. Only on the endpoint's
+# existing bind addresses: an SMO that removed the endpoint gets no new one.
+DEFAULT_SSH_BIND="/ietf-netconf-server:netconf-server/listen/endpoints/endpoint[name='default-ssh']/ssh/tcp-server-parameters/local-bind"
+for SSH_ADDRESS in $(sysrepocfg -X -x "$DEFAULT_SSH_BIND/local-address" |
+        sed -n 's:.*<local-address>\(.*\)</local-address>.*:\1:p'); do
+    echo "SSH listen endpoint: $SSH_ADDRESS port $SSH_PORT .."
+    if ! sysrepocfg -S "$DEFAULT_SSH_BIND[local-address='$SSH_ADDRESS']/local-port" -u "$SSH_PORT"; then
+        echo "Error: Setting the SSH listen port failed." >&2
+        exit 1
+    fi
+done
+
 # setup_tls.sh grants the client cert's CN full NACM access. Like for the SSH user, the
 # state file revokes that grant when the CN changes or TLS is disabled, so it does not stay
 # in the persisted config. A CN that is also the SSH user keeps the SSH user's grant.
@@ -360,7 +397,7 @@ if [ "$TLS_ENABLED" = "1" ]; then
             fi
         fi
     fi
-    if ! /usr/local/bin/setup_tls.sh "$TLS_CERT_DIR"; then
+    if ! /usr/local/bin/setup_tls.sh "$TLS_CERT_DIR" "$TLS_PORT"; then
         echo "Error: TLS setup failed." >&2
         exit 1
     fi

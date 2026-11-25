@@ -7,6 +7,7 @@
 set -euo pipefail
 
 CERT_DIR="${1:-/etc/netconf-tls}"
+TLS_PORT="${2:-6513}"
 # Client cert CN becomes the NETCONF username (cert-to-name). This name gets full access
 # through NACM below. A cert with CN=root would map to sysrepo's NACM-recovery user, which
 # bypasses NACM, so neither the self-signed cert nor a provisioned one should use it.
@@ -131,7 +132,7 @@ cat >"$TLS_XML" <<EOF
           <tcp-server-parameters>
             <local-bind>
               <local-address>0.0.0.0</local-address>
-              <local-port>6513</local-port>
+              <local-port>${TLS_PORT}</local-port>
             </local-bind>
           </tcp-server-parameters>
           <tls-server-parameters>
@@ -181,7 +182,7 @@ cat >"$TLS_XML" <<EOF
 </netconf-server>
 EOF
 
-echo "Applying TLS endpoint config to sysrepo running datastore ..."
+echo "Applying TLS endpoint config (port ${TLS_PORT}) to sysrepo running datastore ..."
 sysrepocfg --edit "$TLS_XML" --datastore running -f xml
 
 # Warn when the client identity is the recovery user. A cert dir kept from an older image
