@@ -9,6 +9,13 @@ module metrics-extensions {
     organization "Software Radio Systems Ltd";
     description "The module defines YANG extensions needed for OCUDU
                  Copyright (c) 2024-2026 Software Radio Systems. All rights reserved.";
+    revision 2026-11-26 {
+        description "Add enable_verbose, the executor metrics (layers enable_executor, periodicity
+                     executors_report_period) and periodicity app_usage_report_period to every
+                     function, and the CU-UP layers enable_nrup_cu and skip_cu_up_executor. All
+                     ocudu apps register the first ones (apps/helpers/metrics,
+                     apps/services/app_execution_metrics, apps/services/metrics).";
+    }
     revision 2026-10-26 {
         description "Add enable_app_usage to the layers of every function. All
                      ocudu apps register it (apps/services/app_resource_usage).";
@@ -42,6 +49,11 @@ module metrics-extensions {
             description "Enable metrics reporting through log file";
             type boolean;
         }
+
+        leaf enable_verbose {
+            description "Enable extended detail metrics reporting";
+            type boolean;
+        }
     }
 
     grouping metrics_extensions_common_layer_leaves {
@@ -52,6 +64,31 @@ module metrics-extensions {
             description "Enable application resource usage metrics reporting
                          (CPU, memory and power consumption)";
             type boolean;
+        }
+
+        leaf enable_executor {
+            description "Log the application executors metrics
+                         (apps/services/app_execution_metrics).";
+            type boolean;
+        }
+    }
+
+    grouping metrics_extensions_common_periodicity_leaves {
+        description "Periodicity keys accepted by every ocudu app via the shared
+                     apps/services/app_execution_metrics and apps/services/metrics CLI11 schemas.";
+
+        leaf executors_report_period {
+            description "Executors metrics report period, in milliseconds.";
+            type uint32 {
+                range "0..10485760";
+            }
+            default 1000;
+        }
+
+        leaf app_usage_report_period {
+            description "Application resource usage metrics report period, in milliseconds.";
+            type uint32;
+            default 1000;
         }
     }
 
@@ -66,6 +103,8 @@ module metrics-extensions {
 
             container periodicity {
                 description "Configure metrics reporting periodicity for CU-CP.";
+
+                uses metrics_extensions_common_periodicity_leaves;
 
                 leaf cu_cp_report_period {
                     description "Report period for CU-CP metrics.";
@@ -108,6 +147,8 @@ module metrics-extensions {
             container periodicity {
                 description "Configure metrics reporting periodicity for CU-UP.";
 
+                uses metrics_extensions_common_periodicity_leaves;
+
                 leaf cu_up_report_period {
                     description "Report period for CU-UP metrics.";
                     type report_period_ms;
@@ -127,6 +168,18 @@ module metrics-extensions {
                 leaf enable_pdcp {
                     description "Enable PDCP layer metrics reporting (CU-UP side)";
                     type boolean;
+                }
+
+                leaf enable_nrup_cu {
+                    description "Enable NR-U metrics (CU side).";
+                    type boolean;
+                }
+
+                leaf skip_cu_up_executor {
+                    description "Skip the CU-UP executor metrics when the executor metrics are on
+                                 application wide.";
+                    type boolean;
+                    default true;
                 }
             }
         }
@@ -151,6 +204,8 @@ module metrics-extensions {
 
             container periodicity {
                 description "Configure metrics reporting periodicity for DU.";
+
+                uses metrics_extensions_common_periodicity_leaves;
 
                 leaf du_report_period {
                     description "Report period for DU metrics.";
