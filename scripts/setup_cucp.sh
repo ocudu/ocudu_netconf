@@ -44,12 +44,20 @@ ensure_module "$YANG_3GPP_DIR/_3gpp-nr-nrm-gnbcuupfunction.yang"
 ensure_module "$YANG_3GPP_DIR/_3gpp-nr-nrm-ep.yang"
 ensure_module "$YANG_3GPP_DIR/_3gpp-nr-nrm-rrmpolicy.yang"
 ensure_module "$YANG_3GPP_DIR/_3gpp-nr-nrm-nrcellrelation.yang"
+# Neighbour cells of other gNBs: ExternalGNBCUCPFunction/ExternalNRCellCU and the NRFrequency they refer to,
+# contained by the GNBCUCPFunction (the *UnderNRNetwork features)
+ensure_module "$YANG_3GPP_DIR/_3gpp-nr-nrm-nrnetwork.yang"
+ensure_module "$YANG_3GPP_DIR/_3gpp-nr-nrm-nrfrequency.yang"
+ensure_module "$YANG_3GPP_DIR/_3gpp-nr-nrm-externalnrcellcu.yang"
+ensure_module "$YANG_3GPP_DIR/_3gpp-nr-nrm-externalgnbcucpfunction.yang"
 ensure_module "$YANG_3GPP_DIR/_3gpp-nr-nrm-cesmanagementfunction.yang"
 
 ensure_feature "_3gpp-common-managed-function" "MeasurementsUnderManagedFunction"
 ensure_feature "_3gpp-common-managed-element" "FmUnderManagedElement"
 ensure_feature "_3gpp-nr-nrm-ep" "EPClassesUnderGNBCUCPFunction"
 ensure_feature "_3gpp-nr-nrm-nrcellcu" "CESManagementFunction"
+ensure_feature "_3gpp-nr-nrm-nrfrequency" "NRFrequencyUnderNRNetwork"
+ensure_feature "_3gpp-nr-nrm-externalgnbcucpfunction" "ExternalGNBCUCPFunctionUnderNRNetwork"
 
 ensure_module "$CUSTOM_YANG_DIR/log-extensions.yang"
 ensure_module "$CUSTOM_YANG_DIR/metrics-extensions.yang"

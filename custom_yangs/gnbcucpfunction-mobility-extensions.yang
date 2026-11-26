@@ -11,11 +11,17 @@ module gnbcucpfunction-mobility-extensions {
     import _3gpp-nr-nrm-gnbcucpfunction { prefix gnbcucp3gpp; }
     import _3gpp-nr-nrm-nrcellcu { prefix nrcellcu3gpp; }
     import _3gpp-nr-nrm-nrcellrelation { prefix nrcellrel3gpp; }
+    import _3gpp-nr-nrm-nrnetwork { prefix nrnet3gpp; }
+    import _3gpp-nr-nrm-externalgnbcucpfunction { prefix extgnbcucp3gpp; }
     import ietf-yang-types { prefix yang; }
 
     organization "Software Radio Systems Ltd";
     description "The module defines YANG extensions needed for OCUDU
                  Copyright (c) 2024-2026 Software Radio Systems. All rights reserved.";
+    revision 2026-11-26 {
+        description "Add the gNB keys of a neighbour cell of another gNB that its ExternalNRCellCU and
+                     NRFrequency do not carry (ocudu_externalnrcellcu_mobility_extensions).";
+    }
     revision 2026-05-11 { description "Initial version"; }
 
     typedef report_type {
@@ -333,5 +339,37 @@ module gnbcucpfunction-mobility-extensions {
 
     augment /me3gpp:ManagedElement/gnbcucp3gpp:GNBCUCPFunction/nrcellcu3gpp:NRCellCU/nrcellrel3gpp:NRCellRelation/nrcellrel3gpp:attributes {
         uses nrcellrelation_mobility_extensions_subtree;
+    }
+
+    // A cu_cp.mobility cell of another gNB is an ExternalNRCellCU under an ExternalGNBCUCPFunction (gNBId,
+    // gNBIdLength, pLMNId) of the CU-CP's NRNetwork, with an nRFrequencyRef to an NRFrequency there
+    // (absoluteFrequencySSB -> ssb_arfcn, ssbSubCarrierSpacing -> ssb_scs); these are the rest of its keys.
+    augment /me3gpp:ManagedElement/gnbcucp3gpp:GNBCUCPFunction/nrnet3gpp:NRNetwork/extgnbcucp3gpp:ExternalGNBCUCPFunction/extgnbcucp3gpp:ExternalNRCellCU/extgnbcucp3gpp:attributes {
+        container ocudu_externalnrcellcu_mobility_extensions {
+            description "gNB 'cu_cp.mobility.cells[]' keys of a cell of another gNB that 3GPP does not
+                         model on ExternalNRCellCU or NRFrequency.";
+            reference "apps/units/o_cu_cp/cu_cp/cu_cp_unit_config_cli11_schema.cpp (mobility cell options)";
+            leaf band {
+                description "NR band of the cell. NRFrequency carries the band only as state
+                             (multiFrequencyBandListNR is config false).";
+                type uint16 { range "1..256"; }
+            }
+            leaf tac {
+                description "Tracking area code of the cell.";
+                type uint32 { range "0..16777215"; }
+            }
+            leaf ssb_period {
+                description "SSB period of the cell, in ms.";
+                type uint8 { range "5 | 10 | 20 | 40 | 80 | 160"; }
+            }
+            leaf ssb_offset {
+                description "SSB offset of the cell.";
+                type uint32;
+            }
+            leaf ssb_duration {
+                description "SSB duration of the cell.";
+                type uint8 { range "1..5"; }
+            }
+        }
     }
 }
