@@ -17,7 +17,10 @@ module nrcelldu-ofh-extensions {
     organization "Software Radio Systems Ltd";
     description "The module defines YANG extensions needed for OCUDU
                  Copyright (c) 2024-2026 Software Radio Systems. All rights reserved.";
-    revision 2026-11-26 { description "Add cplane_prach_fft_len and mtu."; }
+    revision 2026-11-26 {
+        description "Add cplane_prach_fft_len, mtu, ru_bandwidth_MHz, ignore_prach_start_symbol,
+                     log_lates_as_warnings and warn_unreceived_ru_frames.";
+    }
     revision 2026-04-02 { description "Renamed srs instances to ocudu";}
     revision 2025-01-08 { description "Initial version"; }
 
@@ -232,6 +235,39 @@ module nrcelldu-ofh-extensions {
                 description "Power back-off attenuation applied to all subcarriers with respect to the RU reference level";
                 default 0.0;
             }            
+
+            leaf ru_bandwidth_MHz {
+                type uint8 {
+                    range "5 | 10 | 15 | 20 | 25 | 30 | 40 | 50 | 60 | 70 | 80 | 90 | 100";
+                }
+                description "Operating bandwidth of the Radio Unit, in MHz. When unset the RU operates at the
+                             cell's channel bandwidth.";
+                reference "apps/units/flexible_o_du/split_7_2/helpers/ru_ofh_config_cli11_schema.cpp
+                           (--ru_bandwidth_MHz), ru_ofh_config.h (ru_operating_bw)";
+            }
+
+            leaf ignore_prach_start_symbol {
+                type boolean;
+                default false;
+                description "Ignore the start symbol field in the PRACH U-Plane packets.";
+            }
+
+            leaf log_lates_as_warnings {
+                type boolean;
+                default true;
+                description "Log late events as warnings.";
+            }
+
+            leaf warn_unreceived_ru_frames {
+                type enumeration {
+                    enum never;
+                    enum always;
+                    enum after_traffic_detection;
+                }
+                default after_traffic_detection;
+                description "When to warn about Radio Unit frames that were not received.";
+                reference "include/ocudu/ofh/receiver/ofh_receiver_warn_unreceived_frames_parameters.h";
+            }
 
             leaf mtu {
                 type uint16 {
