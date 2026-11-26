@@ -9,6 +9,7 @@ module rusdr-extensions {
     organization "Software Radio Systems Ltd";
     description "The module defines YANG extensions needed for OCUDU
                  Copyright (c) 2024-2026 Software Radio Systems. All rights reserved.";
+    revision 2026-11-26 { description "Add start_time."; }
     revision 2026-10-16 { description "Removed amplitude_control enable_clipping and ceiling (dropped by the gNB)."; }
     revision 2026-07-01 { description "Initial version: SDR (RF frontend) Radio Unit configuration."; }
 
@@ -90,6 +91,15 @@ module rusdr-extensions {
                 description "Optional override of the uplink center frequency in Hz. If unset it is "
                           + "derived from the cell ARFCN.";
                 type decimal64 { fraction-digits 3; }
+            }
+
+            leaf start_time {
+                description "Optional radio start time, in the local time of the gNB host.";
+                type string {
+                    pattern '[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}';
+                }
+                reference "apps/units/flexible_o_du/split_8/helpers/ru_sdr_config_cli11_schema.cpp (--start_time,
+                           format %Y-%m-%d %H:%M:%S)";
             }
 
             container amplitude_control {

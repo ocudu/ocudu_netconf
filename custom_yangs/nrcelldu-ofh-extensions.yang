@@ -17,6 +17,7 @@ module nrcelldu-ofh-extensions {
     organization "Software Radio Systems Ltd";
     description "The module defines YANG extensions needed for OCUDU
                  Copyright (c) 2024-2026 Software Radio Systems. All rights reserved.";
+    revision 2026-11-26 { description "Add cplane_prach_fft_len."; }
     revision 2026-04-02 { description "Renamed srs instances to ocudu";}
     revision 2025-01-08 { description "Initial version"; }
 
@@ -231,6 +232,16 @@ module nrcelldu-ofh-extensions {
                 description "Power back-off attenuation applied to all subcarriers with respect to the RU reference level";
                 default 0.0;
             }            
+
+            leaf cplane_prach_fft_len {
+                type uint16 {
+                    range "128 | 256 | 512 | 1024 | 1536 | 2048 | 3072 | 4096";
+                }
+                description "PRACH FFT length used in C-Plane Type-3 messages.";
+                default 4096;
+                reference "apps/units/flexible_o_du/split_7_2/helpers/ru_ofh_config_cli11_schema.cpp
+                           (--cplane_prach_fft_len)";
+            }
         }
     }   
 }
