@@ -19,7 +19,8 @@ module nrcelldu-ofh-extensions {
                  Copyright (c) 2024-2026 Software Radio Systems. All rights reserved.";
     revision 2026-11-26 {
         description "Add cplane_prach_fft_len, mtu, ru_bandwidth_MHz, ignore_prach_start_symbol,
-                     log_lates_as_warnings and warn_unreceived_ru_frames.";
+                     log_lates_as_warnings and warn_unreceived_ru_frames. subcarrier_rms_backoff_dB also
+                     takes 'auto', the gNB's default.";
     }
     revision 2026-04-02 { description "Renamed srs instances to ocudu";}
     revision 2025-01-08 { description "Initial version"; }
@@ -227,13 +228,22 @@ module nrcelldu-ofh-extensions {
             }
 
             leaf subcarrier_rms_backoff_dB {
-                type decimal64 {
-                    fraction-digits 2;
-                    range "0 .. 100";
+                type union {
+                    type decimal64 {
+                        fraction-digits 2;
+                        range "0 .. max";
+                    }
+                    type enumeration {
+                        enum auto {
+                            description "10*log10(12*N_RB): the back-off normalised to the number of subcarriers.";
+                        }
+                    }
                 }
                 
                 description "Power back-off attenuation applied to all subcarriers with respect to the RU reference level";
-                default 0.0;
+                default auto;
+                reference "apps/units/flexible_o_du/split_7_2/helpers/ru_ofh_config_cli11_schema.cpp
+                           (--subcarrier_rms_backoff_dB)";
             }            
 
             leaf ru_bandwidth_MHz {
