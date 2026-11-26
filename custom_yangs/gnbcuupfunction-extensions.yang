@@ -22,6 +22,7 @@ module gnbcuupfunction-extensions {
     organization "Software Radio Systems Ltd";
     description "The module defines YANG extensions needed for OCUDU
                  Copyright (c) 2024-2026 Software Radio Systems. All rights reserved.";
+    revision 2026-11-26 { description "Add no_core on EP_NgU"; }
     revision 2026-11-13 { description "Add e2 extensions (e2-extensions)"; }
     revision 2026-11-06 { description "Add trace-extensions subtree"; }
     revision 2026-11-03 { description "Add qos list (qos-extensions)"; }
@@ -155,6 +156,18 @@ module gnbcuupfunction-extensions {
                 default 2152;
                 description "Remote UDP port the F1-U (GTP-U) socket sends to.
                              Defaults to 2152 per 3GPP TS 29.281 Sec. 4.4.2.3.";
+            }
+        }
+    }
+
+    augment /me3gpp:ManagedElement/gnbcuup3gpp:GNBCUUPFunction/ep3gpp:EP_NgU/ep3gpp:attributes {
+        container ocudu_ep_ngu_extensions {
+            description "OCUDU NG-U behaviour knobs, mapped 1:1 to the gNB-CU-UP 'cu_up.ngu.*' config.";
+            leaf no_core {
+                type boolean;
+                default false;
+                description "Run the CU-UP without a core network (no UPF behind NG-U).";
+                reference "apps/units/o_cu_up/cu_up/cu_up_unit_config_cli11_schema.cpp (--no_core)";
             }
         }
     }

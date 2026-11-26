@@ -25,6 +25,7 @@ module gnbcucpfunction-extensions {
     organization "Software Radio Systems Ltd";
     description "The module defines YANG extensions needed for OCUDU
                  Copyright (c) 2024-2026 Software Radio Systems. All rights reserved.";
+    revision 2026-11-26 { description "Add the F1AP and E1AP procedure timeouts (EP_F1C, EP_E1) and the xnap timers"; }
     revision 2026-11-13 { description "Add e2 extensions (e2-extensions)"; }
     revision 2026-11-06 { description "Add trace-extensions subtree"; }
     revision 2026-11-05 { description "Make the CESManagementFunction load-threshold lists optional on NRCellCU, so energySavingControl can be set on its own"; }
@@ -237,6 +238,32 @@ module gnbcucpfunction-extensions {
                 }
             }
 
+            container xnap {
+                description "XnAP timers, mapped 1:1 to the gNB-CU-CP 'cu_cp.xnap.*' config. The Xn
+                             gateways (bind and peer addresses) are deployment settings and stay out
+                             of the model.";
+                leaf procedure_timeout {
+                    type uint32;
+                    units "milliseconds";
+                    default 5000;
+                    description "Time the XnAP waits for a response.";
+                }
+                leaf reconnect_timer {
+                    type uint32;
+                    units "milliseconds";
+                    default 10000;
+                    description "Time the XnAP waits before trying to reconnect.";
+                }
+                leaf no_connection_init {
+                    type boolean;
+                    default false;
+                    description "When true, the CU-CP accepts inbound XnAP connections only and does not
+                                 initiate any.";
+                }
+                reference "apps/units/o_cu_cp/cu_cp/cu_cp_unit_config.h (cu_cp_unit_xnap_config),
+                           cu_cp_unit_config_cli11_schema.cpp";
+            }
+
             uses ocudu-log:log_extensions_subtree;
             uses ocudu-metrics:metrics_extensions_cucp_subtree;
             uses ocudu-pcap:pcap_extensions_subtree;
@@ -380,6 +407,32 @@ module gnbcucpfunction-extensions {
                 type boolean;
                 default false;
                 description "Send SCTP messages immediately without any Nagle-like batching.";
+            }
+        }
+    }
+
+    augment /me3gpp:ManagedElement/gnbcucp3gpp:GNBCUCPFunction/ep3gpp:EP_F1C/ep3gpp:attributes {
+        container ocudu_ep_f1c_extensions {
+            description "OCUDU F1-C behaviour knobs, mapped 1:1 to the gNB-CU-CP 'cu_cp.f1ap.*' config.";
+            leaf procedure_timeout {
+                type uint32;
+                units "milliseconds";
+                default 1000;
+                description "Time the F1AP waits for a DU response.";
+                reference "apps/units/o_cu_cp/cu_cp/cu_cp_unit_config.h (cu_cp_unit_f1ap_config)";
+            }
+        }
+    }
+
+    augment /me3gpp:ManagedElement/gnbcucp3gpp:GNBCUCPFunction/ep3gpp:EP_E1/ep3gpp:attributes {
+        container ocudu_ep_e1_extensions {
+            description "OCUDU E1 behaviour knobs, mapped 1:1 to the gNB-CU-CP 'cu_cp.e1ap.*' config.";
+            leaf procedure_timeout {
+                type uint32;
+                units "milliseconds";
+                default 1000;
+                description "Time the E1AP waits for a CU-UP response.";
+                reference "apps/units/o_cu_cp/cu_cp/cu_cp_unit_config.h (cu_cp_unit_e1ap_config)";
             }
         }
     }
