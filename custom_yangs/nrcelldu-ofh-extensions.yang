@@ -17,7 +17,7 @@ module nrcelldu-ofh-extensions {
     organization "Software Radio Systems Ltd";
     description "The module defines YANG extensions needed for OCUDU
                  Copyright (c) 2024-2026 Software Radio Systems. All rights reserved.";
-    revision 2026-11-26 { description "Add cplane_prach_fft_len."; }
+    revision 2026-11-26 { description "Add cplane_prach_fft_len and mtu."; }
     revision 2026-04-02 { description "Renamed srs instances to ocudu";}
     revision 2025-01-08 { description "Initial version"; }
 
@@ -232,6 +232,16 @@ module nrcelldu-ofh-extensions {
                 description "Power back-off attenuation applied to all subcarriers with respect to the RU reference level";
                 default 0.0;
             }            
+
+            leaf mtu {
+                type uint16 {
+                    range "1500..9600";
+                }
+                description "MTU size of the fronthaul network interface, in bytes.";
+                default 9000;
+                reference "apps/units/flexible_o_du/split_7_2/helpers/ru_ofh_config_cli11_schema.cpp (--mtu),
+                           ru_ofh_config.h (mtu_size)";
+            }
 
             leaf cplane_prach_fft_len {
                 type uint16 {
