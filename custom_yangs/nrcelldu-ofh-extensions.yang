@@ -19,7 +19,8 @@ module nrcelldu-ofh-extensions {
                  Copyright (c) 2024-2026 Software Radio Systems. All rights reserved.";
     revision 2026-11-26 {
         description "Add cplane_prach_fft_len, mtu, ru_bandwidth_MHz, ignore_prach_start_symbol,
-                     log_lates_as_warnings and warn_unreceived_ru_frames. subcarrier_rms_backoff_dB also
+                     log_lates_as_warnings, warn_unreceived_ru_frames, vlan_pcp_cp and vlan_pcp_up.
+                     subcarrier_rms_backoff_dB also
                      takes 'auto', the gNB's default.";
     }
     revision 2026-04-02 { description "Renamed srs instances to ocudu";}
@@ -57,6 +58,18 @@ module nrcelldu-ofh-extensions {
                 type int32;
                 description "U-Plane V-LAN identifier";
                 default "100";
+            }
+
+            leaf vlan_pcp_cp {
+                type uint8 { range "0..7"; }
+                description "C-Plane VLAN priority code point. Needs vlan_tag_cp.";
+                reference "apps/units/flexible_o_du/split_7_2/helpers/ru_ofh_config_cli11_schema.cpp (--vlan_pcp_cp)";
+            }
+
+            leaf vlan_pcp_up {
+                type uint8 { range "0..7"; }
+                description "U-Plane VLAN priority code point. Needs vlan_tag_up.";
+                reference "apps/units/flexible_o_du/split_7_2/helpers/ru_ofh_config_cli11_schema.cpp (--vlan_pcp_up)";
             }
 
             leaf prach_port_id {
