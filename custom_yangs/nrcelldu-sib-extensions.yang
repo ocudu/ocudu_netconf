@@ -9,6 +9,7 @@ module nrcelldu-sib-extensions {
     organization "Software Radio Systems Ltd";
     description "The module defines YANG extensions needed for OCUDU
                  Copyright (c) 2024-2026 Software Radio Systems. All rights reserved.";
+    revision 2026-11-26 { description "Add sib2, sib3, sib4, sib5 and sib16, and the ETWS/CMAS si_period."; }
     revision 2026-09-10 { description "Move the fixed ETWS/CMAS content into a test sub-container."; }
     revision 2026-06-03 { description "Initial version: si_window_length, si_sched_info list, RRC UE timers
                                        (t300/t301/t310/n310/t311/n311/t319) and ETWS/CMAS warning messages."; }
@@ -83,8 +84,241 @@ module nrcelldu-sib-extensions {
                 default 1000;
             }
 
+            container sib2 {
+                description "SIB2 cell re-selection parameters common to intra-frequency, inter-frequency
+                             and inter-RAT re-selection (gNB 'cells[].sib.sib2').";
+                reference "apps/units/flexible_o_du/o_du_high/du_high/du_high_config_cli11_schema.cpp
+                           (configure_cli11_sib2_config_args)";
+                leaf q_hyst {
+                    description "Hysteresis for cell ranking, in dB.";
+                    type uint8 { range "0 | 1 | 2 | 3 | 4 | 5 | 6 | 8 | 10 | 12 | 14 | 16 | 18 | 20 | 22 | 24"; }
+                }
+                leaf thresh_serving_low_p {
+                    description "Serving-cell Srxlev threshold for re-selection to a lower priority frequency, in dB / 2.";
+                    type uint8 { range "0..31"; }
+                }
+                leaf cell_reselection_priority {
+                    description "Absolute priority of the serving frequency.";
+                    type uint8 { range "0..7"; }
+                }
+                leaf q_rx_lev_min {
+                    description "Minimum required receive level in the cell, in dBm.";
+                    type int16 { range "-140..-44"; }
+                }
+                leaf s_intra_search_p {
+                    description "Srxlev threshold for intra-frequency measurements, in dB.";
+                    type uint8 { range "0..62"; }
+                }
+                leaf t_reselection_nr {
+                    description "Cell re-selection timer, in seconds.";
+                    type uint8 { range "0..7"; }
+                }
+            }
+
+            container sib3 {
+                description "SIB3 intra-frequency neighbour cells (gNB 'cells[].sib.sib3').";
+                reference "apps/units/flexible_o_du/o_du_high/du_high/du_high_config_cli11_schema.cpp
+                           (configure_cli11_sib3_config_args)";
+                list intra_freq_neigh_cell_list {
+                    description "Intra-frequency neighbour cells with a cell-specific re-selection offset.";
+                    key "id";
+                    leaf id {
+                        description "Ordering key of this neighbour. Not forwarded to the gNB.";
+                        type uint8;
+                    }
+                    leaf pci {
+                        description "Physical cell id of the neighbour.";
+                        type uint16 { range "0..1007"; }
+                        mandatory true;
+                    }
+                    leaf q_offset_cell {
+                        description "Cell-specific re-selection offset, in dB.";
+                        type int8 { range "-24 | -22 | -20 | -18 | -16 | -14 | -12 | -10 | -8 | -6 | -5 | -4 | -3 | -2 | -1 | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 8 | 10 | 12 | 14 | 16 | 18 | 20 | 22 | 24"; }
+                    }
+                }
+                list intra_freq_excluded_cell_list {
+                    description "Intra-frequency cells a UE must not re-select (PCI ranges).";
+                    key "id";
+                    leaf id {
+                        description "Ordering key of this range. Not forwarded to the gNB.";
+                        type uint8;
+                    }
+                    leaf start {
+                        description "First PCI of the range.";
+                        type uint16 { range "0..1007"; }
+                        mandatory true;
+                    }
+                    leaf size {
+                        description "Number of PCIs in the range.";
+                        type uint16 { range "1 | 4 | 8 | 12 | 16 | 24 | 32 | 48 | 64 | 84 | 96 | 128 | 168 | 252 | 504 | 1008"; }
+                        mandatory true;
+                    }
+                }
+            }
+
+            container sib4 {
+                description "SIB4 inter-frequency re-selection carriers (gNB 'cells[].sib.sib4').";
+                reference "apps/units/flexible_o_du/o_du_high/du_high/du_high_config_cli11_schema.cpp
+                           (configure_cli11_sib4_config_args)";
+                list inter_freq_carrier_freq_list {
+                    description "Inter-frequency carriers.";
+                    key "id";
+                    leaf id {
+                        description "Ordering key of this carrier. Not forwarded to the gNB.";
+                        type uint8;
+                    }
+                    leaf arfcn {
+                        description "SSB ARFCN of the carrier.";
+                        type uint32 { range "0..3279165"; }
+                        mandatory true;
+                    }
+                    leaf ssb_scs {
+                        description "SSB subcarrier spacing of the carrier, in kHz.";
+                        type uint8 { range "15 | 30 | 60 | 120 | 240"; }
+                    }
+                    leaf derive_ssb_index_from_cell {
+                        description "Whether the UE may derive the SSB index of a cell on this carrier from the serving cell.";
+                        type boolean;
+                    }
+                    leaf q_rx_lev_min {
+                        description "Minimum required receive level on the carrier, in dBm.";
+                        type int16 { range "-140..-44"; }
+                    }
+                    leaf thresh_x_high_p {
+                        description "Srxlev threshold for re-selection to this higher priority carrier, in dB.";
+                        type uint8 { range "0..62"; }
+                    }
+                    leaf thresh_x_low_p {
+                        description "Srxlev threshold for re-selection to this lower priority carrier, in dB.";
+                        type uint8 { range "0..62"; }
+                    }
+                    leaf q_offset_freq {
+                        description "Frequency-specific re-selection offset, in dB.";
+                        type int8 { range "-24 | -22 | -20 | -18 | -16 | -14 | -12 | -10 | -8 | -6 | -5 | -4 | -3 | -2 | -1 | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 8 | 10 | 12 | 14 | 16 | 18 | 20 | 22 | 24"; }
+                    }
+                }
+            }
+
+            container sib5 {
+                description "SIB5 inter-RAT (E-UTRA) re-selection carriers (gNB 'cells[].sib.sib5').";
+                reference "apps/units/flexible_o_du/o_du_high/du_high/du_high_config_cli11_schema.cpp
+                           (configure_cli11_sib5_config_args)";
+                leaf t_reselection_eutra {
+                    description "E-UTRA cell re-selection timer, in seconds.";
+                    type uint8 { range "0..7"; }
+                }
+                list carrier_freq_list_eutra {
+                    description "E-UTRA carriers.";
+                    key "id";
+                    leaf id {
+                        description "Ordering key of this carrier. Not forwarded to the gNB.";
+                        type uint8;
+                    }
+                    leaf earfcn {
+                        description "E-UTRA ARFCN of the carrier.";
+                        type uint32 { range "0..262143"; }
+                        mandatory true;
+                    }
+                    leaf allowed_meas_bandwidth {
+                        description "Allowed measurement bandwidth, in resource blocks.";
+                        type uint8 { range "6 | 15 | 25 | 50 | 75 | 100"; }
+                        mandatory true;
+                    }
+                    leaf presence_antenna_port1 {
+                        description "Whether all neighbour cells on the carrier use at least two antenna ports.";
+                        type boolean;
+                    }
+                    leaf cell_reselection_priority {
+                        description "Absolute priority of the carrier.";
+                        type uint8 { range "0..7"; }
+                    }
+                    leaf thresh_x_high {
+                        description "Srxlev threshold for re-selection to this higher priority carrier, in dB.";
+                        type uint8 { range "0..62"; }
+                    }
+                    leaf thresh_x_low {
+                        description "Srxlev threshold for re-selection to this lower priority carrier, in dB.";
+                        type uint8 { range "0..62"; }
+                    }
+                    leaf q_rx_lev_min {
+                        description "Minimum required receive level on the carrier, in dBm.";
+                        type int16 { range "-140..-44"; }
+                    }
+                    leaf q_qual_min {
+                        description "Minimum required quality level on the carrier, in dB.";
+                        type int8 { range "-34..-3"; }
+                    }
+                    leaf p_max_eutra {
+                        description "Maximum transmit power a UE may use on the carrier, in dBm.";
+                        type int8 { range "-30..33"; }
+                    }
+                }
+            }
+
+            container sib16 {
+                description "SIB16 slice-based cell re-selection (gNB 'cells[].sib.sib16').";
+                reference "apps/units/flexible_o_du/o_du_high/du_high/du_high_config_cli11_schema.cpp
+                           (configure_cli11_sib16_config_args)";
+                list freq_prio_list_slicing {
+                    description "Slice re-selection information per frequency.";
+                    key "id";
+                    leaf id {
+                        description "Ordering key of this frequency entry. Not forwarded to the gNB.";
+                        type uint8;
+                    }
+                    leaf dl_implicit_carrier_freq {
+                        description "DL implicit carrier frequency index of this entry.";
+                        type uint8 { range "0..8"; }
+                    }
+                    list slice_info_list {
+                        description "Slice groups of this frequency.";
+                        key "id";
+                        leaf id {
+                            description "Ordering key of this slice group. Not forwarded to the gNB.";
+                            type uint8;
+                        }
+                        leaf nsag_id {
+                            description "NSAG id of the slice group.";
+                            type uint8;
+                        }
+                        leaf allowed {
+                            description "Whether cells_allowed lists the allowed (true) or the excluded (false) cells.";
+                            type boolean;
+                        }
+                        leaf reselection_priority {
+                            description "Re-selection priority of the slice group: an integer 0..7 with an optional
+                                         fraction .2, .4, .6 or .8.";
+                            type string { pattern '0|0\.0|[0-7](\.[02468])?'; }
+                        }
+                        list cells_allowed {
+                            description "Cells of the slice group (PCI ranges).";
+                            key "id";
+                            leaf id {
+                                description "Ordering key of this range. Not forwarded to the gNB.";
+                                type uint8;
+                            }
+                            leaf start {
+                                description "First PCI of the range.";
+                                type uint16 { range "0..1007"; }
+                                mandatory true;
+                            }
+                            leaf size {
+                                description "Number of PCIs in the range.";
+                                type uint16 { range "1 | 4 | 8 | 12 | 16 | 24 | 32 | 48 | 64 | 84 | 96 | 128 | 168 | 252 | 504 | 1008"; }
+                                mandatory true;
+                            }
+                        }
+                    }
+                }
+            }
+
             container etws {
                 description "Earthquake and Tsunami Warning System message parameters (broadcast over SIB6/SIB7).";
+
+                leaf si_period {
+                    description "Scheduling period of the SI message carrying the ETWS SIBs, in radio frames.";
+                    type uint16 { range "8 | 16 | 32 | 64 | 128 | 256 | 512"; }
+                }
 
                 container test {
                     description "Fixed content broadcast from the cell start, for testing purposes.";
@@ -118,6 +352,11 @@ module nrcelldu-sib-extensions {
 
             container cmas {
                 description "Commercial Mobile Alert Service message parameters (broadcast over SIB8).";
+
+                leaf si_period {
+                    description "Scheduling period of the SI message carrying the CMAS SIBs, in radio frames.";
+                    type uint16 { range "8 | 16 | 32 | 64 | 128 | 256 | 512"; }
+                }
 
                 container test {
                     description "Fixed content broadcast from the cell start, for testing purposes.";
