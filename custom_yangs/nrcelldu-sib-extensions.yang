@@ -103,11 +103,17 @@ module nrcelldu-sib-extensions {
                 }
                 leaf q_rx_lev_min {
                     description "Minimum required receive level in the cell, in dBm.";
-                    type int16 { range "-140..-44"; }
+                    type int16 { range "-140 | -138 | -136 | -134 | -132 | -130 | -128 | -126 | -124 | -122 | "
+                                    + "-120 | -118 | -116 | -114 | -112 | -110 | -108 | -106 | -104 | -102 | "
+                                    + "-100 | -98 | -96 | -94 | -92 | -90 | -88 | -86 | -84 | -82 | -80 | -78 | "
+                                    + "-76 | -74 | -72 | -70 | -68 | -66 | -64 | -62 | -60 | -58 | -56 | -54 | "
+                                    + "-52 | -50 | -48 | -46 | -44"; }
                 }
                 leaf s_intra_search_p {
                     description "Srxlev threshold for intra-frequency measurements, in dB.";
-                    type uint8 { range "0..62"; }
+                    type uint8 { range "0 | 2 | 4 | 6 | 8 | 10 | 12 | 14 | 16 | 18 | 20 | 22 | 24 | 26 | 28 | "
+                                    + "30 | 32 | 34 | 36 | 38 | 40 | 42 | 44 | 46 | 48 | 50 | 52 | 54 | 56 | 58 | "
+                                    + "60 | 62"; }
                 }
                 leaf t_reselection_nr {
                     description "Cell re-selection timer, in seconds.";
@@ -182,15 +188,23 @@ module nrcelldu-sib-extensions {
                     }
                     leaf q_rx_lev_min {
                         description "Minimum required receive level on the carrier, in dBm.";
-                        type int16 { range "-140..-44"; }
+                        type int16 { range "-140 | -138 | -136 | -134 | -132 | -130 | -128 | -126 | -124 | -122 | "
+                                        + "-120 | -118 | -116 | -114 | -112 | -110 | -108 | -106 | -104 | -102 | "
+                                        + "-100 | -98 | -96 | -94 | -92 | -90 | -88 | -86 | -84 | -82 | -80 | "
+                                        + "-78 | -76 | -74 | -72 | -70 | -68 | -66 | -64 | -62 | -60 | -58 | "
+                                        + "-56 | -54 | -52 | -50 | -48 | -46 | -44"; }
                     }
                     leaf thresh_x_high_p {
                         description "Srxlev threshold for re-selection to this higher priority carrier, in dB.";
-                        type uint8 { range "0..62"; }
+                        type uint8 { range "0 | 2 | 4 | 6 | 8 | 10 | 12 | 14 | 16 | 18 | 20 | 22 | 24 | 26 | 28 | "
+                                        + "30 | 32 | 34 | 36 | 38 | 40 | 42 | 44 | 46 | 48 | 50 | 52 | 54 | 56 | "
+                                        + "58 | 60 | 62"; }
                     }
                     leaf thresh_x_low_p {
                         description "Srxlev threshold for re-selection to this lower priority carrier, in dB.";
-                        type uint8 { range "0..62"; }
+                        type uint8 { range "0 | 2 | 4 | 6 | 8 | 10 | 12 | 14 | 16 | 18 | 20 | 22 | 24 | 26 | 28 | "
+                                        + "30 | 32 | 34 | 36 | 38 | 40 | 42 | 44 | 46 | 48 | 50 | 52 | 54 | 56 | "
+                                        + "58 | 60 | 62"; }
                     }
                     leaf q_offset_freq {
                         description "Frequency-specific re-selection offset, in dB.";
@@ -234,15 +248,23 @@ module nrcelldu-sib-extensions {
                     }
                     leaf thresh_x_high {
                         description "Srxlev threshold for re-selection to this higher priority carrier, in dB.";
-                        type uint8 { range "0..62"; }
+                        type uint8 { range "0 | 2 | 4 | 6 | 8 | 10 | 12 | 14 | 16 | 18 | 20 | 22 | 24 | 26 | 28 | "
+                                        + "30 | 32 | 34 | 36 | 38 | 40 | 42 | 44 | 46 | 48 | 50 | 52 | 54 | 56 | "
+                                        + "58 | 60 | 62"; }
                     }
                     leaf thresh_x_low {
                         description "Srxlev threshold for re-selection to this lower priority carrier, in dB.";
-                        type uint8 { range "0..62"; }
+                        type uint8 { range "0 | 2 | 4 | 6 | 8 | 10 | 12 | 14 | 16 | 18 | 20 | 22 | 24 | 26 | 28 | "
+                                        + "30 | 32 | 34 | 36 | 38 | 40 | 42 | 44 | 46 | 48 | 50 | 52 | 54 | 56 | "
+                                        + "58 | 60 | 62"; }
                     }
                     leaf q_rx_lev_min {
                         description "Minimum required receive level on the carrier, in dBm.";
-                        type int16 { range "-140..-44"; }
+                        type int16 { range "-140 | -138 | -136 | -134 | -132 | -130 | -128 | -126 | -124 | -122 | "
+                                        + "-120 | -118 | -116 | -114 | -112 | -110 | -108 | -106 | -104 | -102 | "
+                                        + "-100 | -98 | -96 | -94 | -92 | -90 | -88 | -86 | -84 | -82 | -80 | "
+                                        + "-78 | -76 | -74 | -72 | -70 | -68 | -66 | -64 | -62 | -60 | -58 | "
+                                        + "-56 | -54 | -52 | -50 | -48 | -46 | -44"; }
                     }
                     leaf q_qual_min {
                         description "Minimum required quality level on the carrier, in dB.";
