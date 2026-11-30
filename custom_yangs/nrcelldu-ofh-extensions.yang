@@ -20,8 +20,10 @@ module nrcelldu-ofh-extensions {
     revision 2026-11-26 {
         description "Add cplane_prach_fft_len, mtu, ru_bandwidth_MHz, ignore_prach_start_symbol,
                      log_lates_as_warnings, warn_unreceived_ru_frames, vlan_pcp_cp and vlan_pcp_up.
-                     subcarrier_rms_backoff_dB also
-                     takes 'auto', the gNB's default.";
+                     iq_scaling, ru_reference_level_dBFS and subcarrier_rms_backoff_dB lose their
+                     defaults and take only the combinations the gNB accepts: iq_scaling alone, or
+                     ru_reference_level_dBFS with an optional subcarrier_rms_backoff_dB, which also
+                     takes 'auto'.";
     }
     revision 2026-04-02 { description "Renamed srs instances to ocudu";}
     revision 2025-01-08 { description "Initial version"; }
@@ -226,8 +228,15 @@ module nrcelldu-ofh-extensions {
                     fraction-digits 2;
                     range "0 .. 20";
                 }
-                
-                default 5.0;
+                must "not(../ru_reference_level_dBFS)" {
+                    error-message "iq_scaling cannot be set together with ru_reference_level_dBFS.";
+                }
+
+                description "Legacy linear IQ scaling factor; prefer ru_reference_level_dBFS. It replaces the
+                             reference level and the back-off, so it cannot be set with them. Either this or
+                             ru_reference_level_dBFS must be set for an OFH cell: the gNB has no default.";
+                reference "apps/units/flexible_o_du/split_7_2/helpers/ru_ofh_config_cli11_schema.cpp
+                           (--iq_scaling, validate_iq_scaling_input)";
             }
 
             leaf ru_reference_level_dBFS {
@@ -235,9 +244,12 @@ module nrcelldu-ofh-extensions {
                     fraction-digits 2;
                     range "-100 .. 0";
                 }
-                
-                description "RU IQ reference level mapped to the maximum RF power";
-                default -15.0;
+
+                description "RU IQ reference level mapped to the maximum RF power (O-RAN Reference_Level).
+                             Take it from the RU documentation: a wrong level may damage the RU. Either this
+                             or iq_scaling must be set for an OFH cell: the gNB has no default.";
+                reference "apps/units/flexible_o_du/split_7_2/helpers/ru_ofh_config_cli11_schema.cpp
+                           (--ru_reference_level_dBFS)";
             }
 
             leaf subcarrier_rms_backoff_dB {
@@ -252,12 +264,16 @@ module nrcelldu-ofh-extensions {
                         }
                     }
                 }
-                
-                description "Power back-off attenuation applied to all subcarriers with respect to the RU reference level";
-                default auto;
+                must "../ru_reference_level_dBFS and not(../iq_scaling)" {
+                    error-message "subcarrier_rms_backoff_dB needs ru_reference_level_dBFS and cannot be set
+                                   together with iq_scaling.";
+                }
+
+                description "Power back-off applied to all subcarriers with respect to the RU reference level.
+                             Unset, the gNB uses 'auto'.";
                 reference "apps/units/flexible_o_du/split_7_2/helpers/ru_ofh_config_cli11_schema.cpp
                            (--subcarrier_rms_backoff_dB)";
-            }            
+            }
 
             leaf ru_bandwidth_MHz {
                 type uint8 {
