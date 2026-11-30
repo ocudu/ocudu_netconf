@@ -23,7 +23,8 @@ module nrcelldu-ofh-extensions {
                      iq_scaling, ru_reference_level_dBFS and subcarrier_rms_backoff_dB lose their
                      defaults and take only the combinations the gNB accepts: iq_scaling alone, or
                      ru_reference_level_dBFS with an optional subcarrier_rms_backoff_dB, which also
-                     takes 'auto'.";
+                     takes 'auto'. ocudu_nrcelldu_ofh_extensions becomes a presence container that marks
+                     a cell with an OFH Radio Unit and requires iq_scaling or ru_reference_level_dBFS.";
     }
     revision 2026-04-02 { description "Renamed srs instances to ocudu";}
     revision 2025-01-08 { description "Initial version"; }
@@ -32,6 +33,14 @@ module nrcelldu-ofh-extensions {
         description "OCUDU Extension of 3gpp SSB config";
 
         container ocudu_nrcelldu_ofh_extensions {
+            presence "The cell uses an OFH Radio Unit (the gNB's ru_ofh). SDR and dummy Radio Unit
+                      cells leave this container out.";
+            must "iq_scaling or ru_reference_level_dBFS" {
+                error-message "An OFH cell needs iq_scaling or ru_reference_level_dBFS.";
+                description "The gNB has no default for either and refuses an OFH cell without one.";
+                reference "apps/units/flexible_o_du/split_7_2/helpers/ru_ofh_config_validator.cpp
+                           (validate_scaling_params, 'Missing IQ scaling configuration!')";
+            }
             leaf network_interface {
                 type string;
                 description "Network interface name for raw sockets. PCIe (or other bus) port identifier when using DPDK";
