@@ -73,9 +73,11 @@ RUN cd /opt/dev && \
 
 # sysrepo
 # sysrepo's NACM recovery user (default root) bypasses NACM. libnetconf2 cuts a cert's CN
-# at the first "/" (OpenSSL) or "," (mbedTLS), so no client cert maps to a name holding
-# both, and every NETCONF session is subject to NACM. Local sysrepocfg sessions have no
-# NACM user and still bypass it. The grep fails the build if the option did not apply.
+# at the first "/" (the pinned source tests the misspelled HAVE_LIBMEDTLS, so its mbedTLS
+# "," branch never applies), so no client cert maps to this name; the "," keeps that true if
+# the typo is fixed. An SSH user can have any name, so the name is reserved: the supplied
+# configuration has no SSH user with it. Local sysrepocfg sessions have no NACM user and
+# still bypass NACM. The grep fails the build if the option did not apply.
 RUN cd /opt/dev && \
     git clone --branch ${SYSREPO_TAG} https://github.com/sysrepo/sysrepo.git && \
     cd sysrepo && \

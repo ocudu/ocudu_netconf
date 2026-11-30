@@ -8,9 +8,10 @@ set -euo pipefail
 
 # Usage: nacm_admin.sh grant|revoke <username>
 #
-# NACM denies writes by default, and the image's sysrepo has no recovery user that a NETCONF
-# session can reach. A NETCONF user gets full access through NACM instead: membership in
-# the group "o1-admin", whose rule-list "o1-admin-access" permits everything.
+# NACM denies writes by default, and the image's sysrepo recovery user
+# (nacm/recovery,unreachable, reserved) is no NETCONF user in the supplied configuration.
+# A NETCONF user gets full access through NACM instead: membership in the group "o1-admin",
+# whose rule-list "o1-admin-access" permits everything.
 # The group is shared by every user granted here (the SSH password user, the TLS client
 # CN), so revoke removes only that one member and leaves the others alone.
 
