@@ -351,8 +351,9 @@ module gnbcucpfunction-mobility-extensions {
             reference "apps/units/o_cu_cp/cu_cp/cu_cp_unit_config_cli11_schema.cpp (mobility cell options)";
             leaf band {
                 description "NR band of the cell. NRFrequency carries the band only as state
-                             (multiFrequencyBandListNR is config false).";
-                type uint16 { range "1..256"; }
+                             (multiFrequencyBandListNR is config false). The range spans the gNB's
+                             nr_band enum, FR1 n1 up to FR2 n263; which band numbers exist is left to the gNB.";
+                type uint16 { range "1..263"; }
             }
             leaf tac {
                 description "Tracking area code of the cell.";
