@@ -6,6 +6,10 @@ module metrics-extensions {
     namespace "urn:ocudu-metrics-extension:1.0";
     prefix "ocudu-metrics";
 
+    import _3gpp-common-managed-element { prefix me3gpp; }
+    import _3gpp-nr-nrm-gnbcucpfunction { prefix gnbcucp3gpp; }
+    import _3gpp-nr-nrm-gnbdufunction { prefix gnbdu3gpp; }
+
     organization "Software Radio Systems Ltd";
     description "The module defines YANG extensions needed for OCUDU
                  Copyright (c) 2024-2026 Software Radio Systems. All rights reserved.";
@@ -14,7 +18,15 @@ module metrics-extensions {
                      executors_report_period) and periodicity app_usage_report_period to every
                      function, and the CU-UP layers enable_nrup_cu and skip_cu_up_executor. All
                      ocudu apps register the first ones (apps/helpers/metrics,
-                     apps/services/app_execution_metrics, apps/services/metrics).";
+                     apps/services/app_execution_metrics, apps/services/metrics).
+
+                     The gNB reads one 'metrics' section, so where functions share a gNB config the
+                     leaves every app registers (enable_json, enable_log, enable_verbose,
+                     enable_app_usage, enable_executor, executors_report_period,
+                     app_usage_report_period) exist only once: on the GNBCUCPFunction when present,
+                     else on the GNBDUFunction, else on the GNBCUUPFunction. enable_pdcp, which the
+                     CU-CP and the CU-UP both register, exists on the GNBCUUPFunction only without a
+                     GNBCUCPFunction.";
     }
     revision 2026-10-26 {
         description "Add enable_app_usage to the layers of every function. All
@@ -142,12 +154,18 @@ module metrics-extensions {
 
         container ocudu_metrics_extensions {
 
-            uses metrics_extensions_common_leaves;
+            uses metrics_extensions_common_leaves {
+                when "not(/me3gpp:ManagedElement/gnbcucp3gpp:GNBCUCPFunction)"
+                   + " and not(/me3gpp:ManagedElement/gnbdu3gpp:GNBDUFunction)";
+            }
 
             container periodicity {
                 description "Configure metrics reporting periodicity for CU-UP.";
 
-                uses metrics_extensions_common_periodicity_leaves;
+                uses metrics_extensions_common_periodicity_leaves {
+                    when "not(/me3gpp:ManagedElement/gnbcucp3gpp:GNBCUCPFunction)"
+                       + " and not(/me3gpp:ManagedElement/gnbdu3gpp:GNBDUFunction)";
+                }
 
                 leaf cu_up_report_period {
                     description "Report period for CU-UP metrics.";
@@ -158,7 +176,10 @@ module metrics-extensions {
             container layers {
                 description "Enable per-layer metrics reporting for CU-UP layers.";
 
-                uses metrics_extensions_common_layer_leaves;
+                uses metrics_extensions_common_layer_leaves {
+                    when "not(/me3gpp:ManagedElement/gnbcucp3gpp:GNBCUCPFunction)"
+                       + " and not(/me3gpp:ManagedElement/gnbdu3gpp:GNBDUFunction)";
+                }
 
                 leaf enable_e1ap {
                     description "Enable E1AP layer metrics reporting";
@@ -166,7 +187,9 @@ module metrics-extensions {
                 }
 
                 leaf enable_pdcp {
-                    description "Enable PDCP layer metrics reporting (CU-UP side)";
+                    when "not(/me3gpp:ManagedElement/gnbcucp3gpp:GNBCUCPFunction)";
+                    description "Enable PDCP layer metrics reporting (CU-UP side). With a GNBCUCPFunction
+                                 the gNB reads one enable_pdcp, the one on the GNBCUCPFunction.";
                     type boolean;
                 }
 
@@ -195,7 +218,9 @@ module metrics-extensions {
 
         container ocudu_metrics_extensions {
 
-            uses metrics_extensions_common_leaves;
+            uses metrics_extensions_common_leaves {
+                when "not(/me3gpp:ManagedElement/gnbcucp3gpp:GNBCUCPFunction)";
+            }
 
             leaf autostart_stdout_metrics {
                 description "Autostart stdout metrics reporting (du/gnb app option)";
@@ -205,7 +230,9 @@ module metrics-extensions {
             container periodicity {
                 description "Configure metrics reporting periodicity for DU.";
 
-                uses metrics_extensions_common_periodicity_leaves;
+                uses metrics_extensions_common_periodicity_leaves {
+                    when "not(/me3gpp:ManagedElement/gnbcucp3gpp:GNBCUCPFunction)";
+                }
 
                 leaf du_report_period {
                     description "Report period for DU metrics.";
@@ -216,7 +243,9 @@ module metrics-extensions {
             container layers {
                 description "Enable per-layer metrics reporting for DU layers.";
 
-                uses metrics_extensions_common_layer_leaves;
+                uses metrics_extensions_common_layer_leaves {
+                    when "not(/me3gpp:ManagedElement/gnbcucp3gpp:GNBCUCPFunction)";
+                }
 
                 leaf enable_ru {
                     description "Enable RU (OFH) layer metrics reporting";
