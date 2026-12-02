@@ -6,11 +6,38 @@ module expert-execution-extensions {
     namespace "urn:ocudu-expert-execution-extensions:1.0";
     prefix "ocudu-expert-execution";
 
+    import _3gpp-common-managed-element { prefix me3gpp; }
+    import _3gpp-nr-nrm-gnbcucpfunction { prefix gnbcucp3gpp; }
+    import _3gpp-nr-nrm-gnbdufunction { prefix gnbdu3gpp; }
+    import _3gpp-nr-nrm-nrcelldu { prefix nrcelldu3gpp; }
+
     organization "Software Radio Systems Ltd";
     description "The module defines YANG extensions needed for OCUDU
-                 Copyright (c) 2024-2026 Software Radio Systems. All rights reserved.";
+                 Copyright (c) 2024-2026 Software Radio Systems. All rights reserved.
+
+                 Every ocudu app runs one worker manager, so where functions share a gNB config
+                 the shared options (affinities/main_pool_*, main_pool) exist only once: on the
+                 GNBDUFunction when present, else on the GNBCUCPFunction, else on the
+                 GNBCUUPFunction. The DU comes first so that the upper_phy concurrency check
+                 against main_pool/nof_threads stays within one function.";
+    revision 2026-12-02 { description "Split into per-function subtrees and add the remaining expert_execution options: main pool queue and back-off, CPU affinities, executor queues, PDSCH processor, OFH and lower PHY threads. The shared options exist on one function per ManagedElement"; }
     revision 2026-08-10 { description "Add threads/upper_phy max_pusch_and_srs_concurrency"; }
     revision 2026-08-07 { description "Initial version"; }
+
+    typedef cpu_set {
+        description "A set of CPU indexes, as a comma-separated list of indexes and inclusive
+                     ranges, for example '2,4-7'. The application also rejects CPUs the host does
+                     not provide, which is a deployment property and cannot be checked here.";
+        type string { pattern '[0-9]+(-[0-9]+)?(,[0-9]+(-[0-9]+)?)*'; }
+    }
+
+    typedef pinning_policy {
+        description "How threads are pinned to the CPUs of their set.";
+        type enumeration {
+            enum mask { description "Every thread may run on any CPU of the set."; }
+            enum round-robin { description "Each thread is pinned to one CPU of the set, in turn."; }
+        }
+    }
 
     typedef concurrency {
         description "A processing concurrency limit: either an explicit number of threads, or
@@ -45,26 +72,175 @@ module expert-execution-extensions {
         }
     }
 
-    grouping expert_execution_extensions_subtree {
-        description "OCUDU extensions for expert execution configuration.";
+    grouping expert_execution_common_nodes {
+        description "Expert execution options accepted by every ocudu app via the shared
+                     apps/services/worker_manager CLI11 schema.";
+
+        container affinities {
+            description "Application CPU affinities.";
+
+            leaf main_pool_cpus {
+                description "CPUs assigned to the main thread pool. When absent, the pool may use
+                             every CPU.";
+                type cpu_set;
+            }
+
+            leaf main_pool_pinning {
+                description "Policy for pinning the main thread pool to main_pool_cpus.";
+                type pinning_policy;
+                default mask;
+            }
+        }
+
+        container main_pool {
+            description "Main worker pool, which serves upper PHY and upper layer processing.
+                         Rendered under expert_execution.threads.";
+
+            leaf nof_threads {
+                description "Number of worker threads in the main pool. When absent, the
+                             application derives it; on a DU it does so from the cell configuration
+                             as sum(nof_antennas_dl + nof_antennas_ul) + nof_cells + 2, which may
+                             be lower than the concurrency the upper PHY requires: a cell with
+                             a high layer count and bandwidth needs a pool of at least the
+                             derived maximum PUSCH and SRS concurrency, otherwise the
+                             application refuses to start. The value is capped at the number of
+                             available CPUs minus a small reserve, and must not exceed the
+                             number of CPU cores.";
+                type uint16 { range "1..1024"; }
+            }
+
+            leaf task_queue_size {
+                description "Task queue size of the main thread pool.";
+                type uint32;
+                default 2048;
+            }
+
+            leaf backoff_period {
+                description "Back-off period of the main thread pool workers.";
+                type uint32;
+                units "microseconds";
+                default 50;
+            }
+        }
+    }
+
+    grouping expert_execution_extensions_cucp_subtree {
+        description "OCUDU expert execution extensions valid under GNBCUCPFunction. The shared
+                     options exist only without a GNBDUFunction.";
+
+        container ocudu_expert_execution_extensions {
+            description "Application thread pool configuration options.";
+            uses expert_execution_common_nodes {
+                when "not(/me3gpp:ManagedElement/gnbdu3gpp:GNBDUFunction)";
+            }
+        }
+    }
+
+    grouping expert_execution_extensions_cuup_subtree {
+        description "OCUDU expert execution extensions valid under GNBCUUPFunction. The queue keys
+                     are the ones the cu_up unit registers
+                     (apps/units/o_cu_up/cu_up/cu_up_unit_config_cli11_schema.cpp). The shared
+                     options exist only without a GNBDUFunction or a GNBCUCPFunction.";
+
+        container ocudu_expert_execution_extensions {
+            description "Application thread pool configuration options.";
+            uses expert_execution_common_nodes {
+                when "not(/me3gpp:ManagedElement/gnbdu3gpp:GNBDUFunction)"
+                   + " and not(/me3gpp:ManagedElement/gnbcucp3gpp:GNBCUCPFunction)";
+            }
+
+            container queues {
+                description "CU-UP task executor queues.";
+
+                leaf cu_up_dl_ue_executor_queue_size {
+                    description "Task queue size of the CU-UP downlink UE executors.";
+                    type uint32;
+                    default 8192;
+                }
+
+                leaf cu_up_ul_ue_executor_queue_size {
+                    description "Task queue size of the CU-UP uplink UE executors.";
+                    type uint32;
+                    default 8192;
+                }
+
+                leaf cu_up_ctrl_ue_executor_queue_size {
+                    description "Task queue size of the CU-UP control UE executors.";
+                    type uint32;
+                    default 8192;
+                }
+
+                leaf cu_up_strand_batch_size {
+                    description "Number of tasks a CU-UP strand runs per batch.";
+                    type uint32;
+                    default 256;
+                }
+            }
+        }
+    }
+
+    grouping expert_execution_extensions_du_subtree {
+        description "OCUDU expert execution extensions valid under GNBDUFunction: the shared
+                     options plus the ones the du_high, du_low and Radio Unit units register
+                     (apps/units/flexible_o_du).";
 
         container ocudu_expert_execution_extensions {
             description "Application thread pool configuration options.";
 
-            container main_pool {
-                description "Main worker pool, which serves upper PHY and upper layer processing.";
+            uses expert_execution_common_nodes {
+                augment "affinities" {
+                    container ofh {
+                        description "Open Fronthaul Radio Unit (ru_ofh) CPU affinities.";
 
-                leaf nof_threads {
-                    description "Number of worker threads in the main pool. When absent, the
-                                 application derives it from the cell configuration as
-                                 sum(nof_antennas_dl + nof_antennas_ul) + nof_cells + 2, which may
-                                 be lower than the concurrency the upper PHY requires: a cell with
-                                 a high layer count and bandwidth needs a pool of at least the
-                                 derived maximum PUSCH and SRS concurrency, otherwise the
-                                 application refuses to start. The value is capped at the number of
-                                 available CPUs minus a small reserve, and must not exceed the
-                                 number of CPU cores.";
-                    type uint16 { range "1..1024"; }
+                        leaf timing_cpu {
+                            description "CPUs for the Radio Unit timing worker.";
+                            type cpu_set;
+                        }
+
+                        leaf-list txrx_cpus {
+                            description "CPUs for each Radio Unit tx-rx thread. The number of
+                                         entries sets the number of tx-rx threads; when there
+                                         are none, there is one thread per cell. YANG requires
+                                         the entries to be distinct.";
+                            ordered-by user;
+                            must "count(../txrx_cpus) <= count(../../../../../nrcelldu3gpp:NRCellDU)" {
+                                error-message "txrx_cpus must not have more entries than there are cells.";
+                            }
+                            type cpu_set;
+                        }
+                    }
+                }
+            }
+
+            list cell_affinities {
+                description "Per-cell Radio Unit CPU affinities. Cells without an entry use the
+                             default (all CPUs, mask pinning).";
+                key cell;
+
+                leaf cell {
+                    description "The cell this entry applies to.";
+                    type leafref { path "../../../../nrcelldu3gpp:NRCellDU/nrcelldu3gpp:id"; }
+                }
+
+                leaf ru_cpus {
+                    description "CPUs for the Radio Unit tasks of this cell.";
+                    type cpu_set;
+                }
+
+                leaf ru_pinning {
+                    description "Policy for pinning the Radio Unit tasks of this cell to ru_cpus.";
+                    type pinning_policy;
+                    default mask;
+                }
+            }
+
+            container queues {
+                description "DU task executor queues.";
+
+                leaf du_ue_data_executor_queue_size {
+                    description "Task queue size of the DU UE executors for PDU processing.";
+                    type uint32;
+                    default 8192;
                 }
             }
 
@@ -101,12 +277,67 @@ module expert-execution-extensions {
                     default auto;
                 }
 
+                leaf pdsch_processor_type {
+                    description "PDSCH processor implementation. 'flexible' processes code blocks
+                                 in batches of pdsch_cb_batch_length, 'generic' uses the
+                                 single-threaded implementation, and 'auto' selects one.";
+                    type enumeration {
+                        enum auto;
+                        enum generic;
+                        enum flexible;
+                    }
+                    default auto;
+                }
+
+                leaf pdsch_cb_batch_length {
+                    description "Code block batch length of the flexible PDSCH processor. 'auto'
+                                 adapts it to the downlink processing threads, and 'synchronous'
+                                 processes all code blocks synchronously with the least memory.";
+                    type union {
+                        type enumeration {
+                            enum auto;
+                            enum synchronous;
+                        }
+                        type uint32;
+                    }
+                    default auto;
+                }
+
                 leaf max_pdsch_concurrency {
                     description "Maximum number of threads that may concurrently process the Physical
                                  Downlink Shared Channel (PDSCH). When hardware acceleration is enabled
                                  the application overrides this with the number of accelerator queues.";
                     type concurrency;
                     default unlimited;
+                }
+            }
+
+            container ofh {
+                description "Open Fronthaul Radio Unit (ru_ofh) threads. Rendered under
+                             expert_execution.threads.";
+
+                leaf enable_busy_waiting {
+                    description "Busy-wait in the Radio Unit timing worker instead of sleeping.";
+                    type boolean;
+                    default false;
+                }
+            }
+
+            container lower_phy {
+                description "SDR Radio Unit (ru_sdr) lower PHY threads. Rendered under
+                             expert_execution.threads.";
+
+                leaf execution_profile {
+                    description "Lower PHY executor profile: 'single' runs every lower PHY task on
+                                 one worker, 'dual' uses one worker for downlink and one for
+                                 uplink, and 'triple' uses dedicated workers for demodulation,
+                                 reception and transmission. When absent, the application picks
+                                 one from the number of CPUs (and a blocking profile for ZMQ).";
+                    type enumeration {
+                        enum single;
+                        enum dual;
+                        enum triple;
+                    }
                 }
             }
         }

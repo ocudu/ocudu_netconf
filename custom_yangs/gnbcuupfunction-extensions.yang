@@ -11,6 +11,7 @@ module gnbcuupfunction-extensions {
     import _3gpp-nr-nrm-ep { prefix ep3gpp; }
     import ietf-inet-types { prefix inet; }
 
+    import expert-execution-extensions { prefix ocudu-expert-execution; }
     import log-extensions { prefix ocudu-log; }
     import metrics-extensions { prefix ocudu-metrics; }
     import pcap-extensions { prefix ocudu-pcap; }
@@ -22,6 +23,7 @@ module gnbcuupfunction-extensions {
     organization "Software Radio Systems Ltd";
     description "The module defines YANG extensions needed for OCUDU
                  Copyright (c) 2024-2026 Software Radio Systems. All rights reserved.";
+    revision 2026-12-02 { description "Add expert-execution-extensions subtree; its shared main pool options exist only without a GNBDUFunction"; }
     revision 2026-11-26 { description "Add no_core on EP_NgU"; }
     revision 2026-11-13 { description "Add e2 extensions (e2-extensions)"; }
     revision 2026-11-06 { description "Add trace-extensions subtree"; }
@@ -38,6 +40,7 @@ module gnbcuupfunction-extensions {
         container ocudu_gnbcuupfunction_extensions {
             description "OCUDU extension of GNBCUUPFunction";
 
+            uses ocudu-expert-execution:expert_execution_extensions_cuup_subtree;
             uses ocudu-log:log_extensions_subtree;
             uses ocudu-metrics:metrics_extensions_cuup_subtree;
             uses ocudu-pcap:pcap_extensions_subtree;

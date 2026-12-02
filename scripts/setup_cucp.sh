@@ -59,6 +59,7 @@ ensure_feature "_3gpp-nr-nrm-nrcellcu" "CESManagementFunction"
 ensure_feature "_3gpp-nr-nrm-nrfrequency" "NRFrequencyUnderNRNetwork"
 ensure_feature "_3gpp-nr-nrm-externalgnbcucpfunction" "ExternalGNBCUCPFunctionUnderNRNetwork"
 
+ensure_module "$CUSTOM_YANG_DIR/expert-execution-extensions.yang"
 ensure_module "$CUSTOM_YANG_DIR/log-extensions.yang"
 ensure_module "$CUSTOM_YANG_DIR/metrics-extensions.yang"
 ensure_module "$CUSTOM_YANG_DIR/pcap-extensions.yang"

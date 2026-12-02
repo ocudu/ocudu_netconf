@@ -46,6 +46,7 @@ ensure_feature "_3gpp-common-managed-function" "MeasurementsUnderManagedFunction
 ensure_feature "_3gpp-common-managed-element" "FmUnderManagedElement"
 ensure_feature "_3gpp-nr-nrm-ep" "EPClassesUnderGNBCUUPFunction"
 
+ensure_module "$CUSTOM_YANG_DIR/expert-execution-extensions.yang"
 ensure_module "$CUSTOM_YANG_DIR/log-extensions.yang"
 ensure_module "$CUSTOM_YANG_DIR/metrics-extensions.yang"
 ensure_module "$CUSTOM_YANG_DIR/pcap-extensions.yang"

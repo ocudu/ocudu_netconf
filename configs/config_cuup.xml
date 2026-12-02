@@ -85,6 +85,12 @@ SPDX-License-Identifier: BSD-3-Clause-Open-MPI
     </EP_F1U>
 
     <ocudu_gnbcuupfunction_extensions xmlns="urn:ocudu-gnbcuupfunction-extension:1.0">
+      <ocudu_expert_execution_extensions>
+        <main_pool>
+          <task_queue_size>2048</task_queue_size>
+        </main_pool>
+      </ocudu_expert_execution_extensions>
+
       <ocudu_trace_extensions>
         <max_tracing_events_per_file>1000000</max_tracing_events_per_file>
       </ocudu_trace_extensions>
