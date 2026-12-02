@@ -24,6 +24,7 @@ module gnbcuupfunction-extensions {
     organization "Software Radio Systems Ltd";
     description "The module defines YANG extensions needed for OCUDU
                  Copyright (c) 2024-2026 Software Radio Systems. All rights reserved.";
+    revision 2026-12-10 { description "Add warn_on_drop on GNBCUUPFunction and the NG-U GTP-U extensions on EP_NgU"; }
     revision 2026-12-04 { description "Add buffer-pool-extensions subtree, on one function per ManagedElement"; }
     revision 2026-12-02 { description "Add expert-execution-extensions subtree; its shared main pool options exist only without a GNBDUFunction"; }
     revision 2026-11-26 { description "Add no_core on EP_NgU"; }
@@ -51,6 +52,13 @@ module gnbcuupfunction-extensions {
             uses ocudu-trace:trace_extensions_cuup_subtree;
             uses ocudu-qos:qos_extensions_cuup_subtree;
             uses ocudu-e2:e2_extensions_cuup_subtree;
+
+            leaf warn_on_drop {
+                description "Log a warning for packets dropped in GTP-U, SDAP, PDCP and F1-U
+                             due to full queues.";
+                type boolean;
+                default false;
+            }
 
             container ocudu_gnbcuupfunction_testmode_extensions {
                 description "OCUDU CU-UP test mode: generates synthetic DL/UL user-plane
@@ -174,6 +182,49 @@ module gnbcuupfunction-extensions {
                 default false;
                 description "Run the CU-UP without a core network (no UPF behind NG-U).";
                 reference "apps/units/o_cu_up/cu_up/cu_up_unit_config_cli11_schema.cpp (--no_core)";
+            }
+
+            container gtpu {
+                description "NG-U GTP-U parameters ('cu_up.ngu.gtpu').";
+
+                leaf queue_size {
+                    type uint32;
+                    default 2046;
+                    description "GTP-U queue size, in PDUs.";
+                }
+                leaf batch_size {
+                    type uint32;
+                    default 256;
+                    description "Maximum number of GTP-U PDUs processed in a batch.";
+                }
+                leaf global_rate_limiter {
+                    type int64;
+                    default -1;
+                    units "bit/s";
+                    description "NG-U global rate limiter, in bits per second. A value of 0 or less
+                                 disables the limiter.";
+                }
+                leaf reordering_timer {
+                    type uint32;
+                    default 0;
+                    description "GTP-U RX reordering timer, in milliseconds.";
+                }
+                leaf rate_limiter_period {
+                    type uint32;
+                    default 100;
+                    description "GTP-U RX rate limiter period, in milliseconds.";
+                }
+                leaf teid_release_linger_time {
+                    type uint32;
+                    default 100;
+                    description "Error indication suppression time for released TEIDs,
+                                 in milliseconds.";
+                }
+                leaf ignore_ue_ambr {
+                    type boolean;
+                    default true;
+                    description "Ignore the GTP-U DL UE-AMBR rate limiter.";
+                }
             }
         }
     }
