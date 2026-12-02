@@ -1,0 +1,70 @@
+// SPDX-FileCopyrightText: Copyright (C) 2021-2026 Software Radio Systems Limited
+// SPDX-License-Identifier: BSD-3-Clause-Open-MPI
+
+module buffer-pool-extensions {
+    yang-version 1.1;
+    namespace "urn:ocudu-buffer-pool-extension:1.0";
+    prefix "ocudu-buffer-pool";
+
+    import _3gpp-common-managed-element { prefix me3gpp; }
+    import _3gpp-nr-nrm-gnbcucpfunction { prefix gnbcucp3gpp; }
+    import _3gpp-nr-nrm-gnbdufunction { prefix gnbdu3gpp; }
+
+    organization "Software Radio Systems Ltd";
+    description "The module defines YANG extensions needed for OCUDU buffer pool configuration
+                 Copyright (c) 2024-2026 Software Radio Systems. All rights reserved.
+
+                 Every ocudu app reads one 'buffer_pool' section (apps/services/buffer_pool), so
+                 where functions share a gNB config the container exists only once: on the
+                 GNBCUCPFunction when present, else on the GNBDUFunction, else on the
+                 GNBCUUPFunction.";
+    revision 2026-12-02 { description "Initial version"; }
+
+    grouping buffer_pool_container {
+        container ocudu_buffer_pool_extensions {
+            description "Byte buffer segment pool. The application allocates the whole pool
+                         (nof_segments * segment_size bytes) at start-up.";
+
+            leaf nof_segments {
+                description "Number of segments allocated by the buffer pool.";
+                type uint64 { range "1..max"; }
+                default 1048576;
+            }
+
+            leaf segment_size {
+                description "Size of each buffer pool segment.";
+                // The application aborts unless the segment is larger than its 64-byte control header.
+                type uint64 { range "65..max"; }
+                units "bytes";
+                default 2048;
+            }
+
+            leaf use_hugepages {
+                description "Back the buffer pool with huge pages.";
+                type boolean;
+                default false;
+            }
+        }
+    }
+
+    grouping buffer_pool_extensions_cucp_subtree {
+        description "Buffer pool on the GNBCUCPFunction: always present.";
+        uses buffer_pool_container;
+    }
+
+    grouping buffer_pool_extensions_du_subtree {
+        description "Buffer pool on the GNBDUFunction: only without a GNBCUCPFunction.";
+        uses buffer_pool_container {
+            when "not(/me3gpp:ManagedElement/gnbcucp3gpp:GNBCUCPFunction)";
+        }
+    }
+
+    grouping buffer_pool_extensions_cuup_subtree {
+        description "Buffer pool on the GNBCUUPFunction: only without a GNBCUCPFunction or a
+                     GNBDUFunction.";
+        uses buffer_pool_container {
+            when "not(/me3gpp:ManagedElement/gnbcucp3gpp:GNBCUCPFunction)"
+               + " and not(/me3gpp:ManagedElement/gnbdu3gpp:GNBDUFunction)";
+        }
+    }
+}

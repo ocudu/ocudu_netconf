@@ -14,6 +14,7 @@ module gnbdufunction-extensions {
     import gnbdufunction-testmode-extensions { prefix ocudu-gnbdufunction-testmode; }
     import expert-phy-extensions { prefix ocudu-expert-phy; }
     import expert-execution-extensions { prefix ocudu-expert-execution; }
+    import buffer-pool-extensions { prefix ocudu-buffer-pool; }
     import log-extensions { prefix ocudu-log; }
     import hal-extensions { prefix ocudu-hal; }
     import metrics-extensions { prefix ocudu-metrics; }
@@ -28,6 +29,7 @@ module gnbdufunction-extensions {
     organization "Software Radio Systems Ltd";
     description "The module defines YANG extensions needed for OCUDU
                  Copyright (c) 2024-2026 Software Radio Systems. All rights reserved.";
+    revision 2026-12-04 { description "Add buffer-pool-extensions subtree, on one function per ManagedElement"; }
     revision 2026-12-02 { description "Use the DU expert-execution subtree"; }
     revision 2026-11-13 { description "Add e2 extensions (e2-extensions)"; }
     revision 2026-11-06 { description "Add trace-extensions subtree"; }
@@ -49,6 +51,7 @@ module gnbdufunction-extensions {
             uses ocudu-gnbdufunction-testmode:testmode_extensions_subtree;
             uses ocudu-expert-phy:expert_phy_extensions_subtree;
             uses ocudu-expert-execution:expert_execution_extensions_du_subtree;
+            uses ocudu-buffer-pool:buffer_pool_extensions_du_subtree;
             uses ocudu-log:log_extensions_subtree;
             uses ocudu-hal:hal_extensions_subtree;
             uses ocudu-metrics:metrics_extensions_du_subtree;
