@@ -147,11 +147,13 @@ Consequences of the removal:
 - no `netconf-rpc-execution` notifications
 - no `netconf-call-home-endpoint-fail` notification; instead, each time a call-home endpoint
   exhausts its `max-attempts` (3 by default) against an unreachable manager, netopeer2 logs
+  (until it includes CESNET/netopeer2#1840):
   ```
   [ERR]: LY: No module connected with the prefix "netopeer-notifications" found (prefix format JSON module names).
   [ERR]: NP: Failed to create a notification.
   ```
-  This is harmless noise.
+  With the default reconnect strategy (`max-attempts` 3, `max-wait` 5 s) that is about every
+  15 s. This is harmless noise.
 - no `session-type` leaf in `netconf-session-start` / `netconf-session-end`
 - `ietf-netconf-notifications` itself is unaffected
 

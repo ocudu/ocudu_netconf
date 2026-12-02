@@ -146,7 +146,7 @@ ENV NP2_MODULE_DIR=/usr/share/yang/modules/netopeer2 \
 # RPCs, which OpenDaylight-based controllers cannot parse and abort the mount on (YangTools
 # also rejects the module's mandatory session-type augment, RFC 7950 section 7.17).
 # netopeer2 skips the notifications when the module is absent; the call-home endpoint-fail
-# one logs an ERR pair instead (see README).
+# one logs an ERR pair instead until netopeer2 includes CESNET/netopeer2#1840 (see README).
 RUN bash /usr/share/netopeer2/scripts/setup.sh && \
     sysrepoctl -u netopeer-notifications && \
     bash /usr/share/netopeer2/scripts/merge_hostkey.sh && \
