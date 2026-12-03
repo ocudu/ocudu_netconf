@@ -100,6 +100,35 @@ SPDX-License-Identifier: BSD-3-Clause-Open-MPI
       <access-operations>exec</access-operations>
       <action>permit</action>
     </rule>
+    <!-- Clause 9.1.5: lock the target, edit candidate and commit, unlock. -->
+    <rule>
+      <name>nc-lock</name>
+      <module-name>ietf-netconf</module-name>
+      <rpc-name>lock</rpc-name>
+      <access-operations>exec</access-operations>
+      <action>permit</action>
+    </rule>
+    <rule>
+      <name>nc-unlock</name>
+      <module-name>ietf-netconf</module-name>
+      <rpc-name>unlock</rpc-name>
+      <access-operations>exec</access-operations>
+      <action>permit</action>
+    </rule>
+    <rule>
+      <name>nc-commit</name>
+      <module-name>ietf-netconf</module-name>
+      <rpc-name>commit</rpc-name>
+      <access-operations>exec</access-operations>
+      <action>permit</action>
+    </rule>
+    <rule>
+      <name>nc-discard-changes</name>
+      <module-name>ietf-netconf</module-name>
+      <rpc-name>discard-changes</rpc-name>
+      <access-operations>exec</access-operations>
+      <action>permit</action>
+    </rule>
     <rule>
       <name>nc-create-subscription</name>
       <module-name>notifications</module-name>
