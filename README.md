@@ -198,6 +198,27 @@ Notes: the user is re-applied on every start (rotate the password by changing th
 restarting); removing the env vars removes the user and its NACM grant on the next start,
 so no working login survives in the persisted running config.
 
+## Protecting nodes from NETCONF writes
+
+`NACM_PROTECTED_PATHS` lists data nodes that no NETCONF user may change. For each path, NACM
+denies create, update and delete of the node and of everything below it. The rules sit in
+the rule-list `protected-nodes`, ahead of every grant, so the `o1-admin` permit-all does not
+override them. An edit that touches a protected node fails with `access-denied`, and the
+datastore keeps its value. The Helm charts use this to pin the addresses that IPsec protects.
+
+Write each path with module names as prefixes where the module changes, and without
+predicates, so the rule covers every instance. Separate paths with spaces:
+
+```
+$ docker run -it -p 830:830 -e NETCONF_SSH_USERNAME=odl -e NETCONF_SSH_PASSWORD=secret \
+    -e NACM_PROTECTED_PATHS='/_3gpp-common-managed-element:ManagedElement/_3gpp-nr-nrm-gnbdufunction:GNBDUFunction/_3gpp-nr-nrm-ep:EP_F1C' \
+    ocudu-netconf/ocudu-netconf:latest --config du
+```
+
+The rules are applied on every start, so they follow the variable rather than the saved
+running config; unsetting it removes them. The initial config and local `sysrepocfg` sessions
+inside the container are not subject to NACM.
+
 ## Run with console access
 
 `$ docker run --entrypoint /bin/bash -it -p 830:830 ocudu-netconf/ocudu-netconf:latest`

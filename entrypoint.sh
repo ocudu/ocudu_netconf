@@ -67,6 +67,13 @@ Environment variables:
                     only while this value, the --custom-config file and the installed YANG
                     modules are unchanged; otherwise the server starts from --custom-config.
                     Default: unset.
+  NACM_PROTECTED_PATHS
+                    Space-separated schema node paths, module names as prefixes where the
+                    module changes (e.g. /_3gpp-common-managed-element:ManagedElement/
+                    _3gpp-nr-nrm-gnbdufunction:GNBDUFunction/_3gpp-nr-nrm-ep:EP_F1C). NACM then
+                    denies every NETCONF create, update and delete of those nodes and everything
+                    below them, for every user, ahead of all other rules. Applied on every
+                    start; unset removes the rules. Default: unset.
   NETCONF_LISTEN_TIMEOUT
                     Seconds the server gets to open all its listen ports after it starts; when one
                     is not open by then (e.g. the port is taken or below
@@ -425,6 +432,14 @@ if [ -n "$CALLHOME_TARGET" ]; then
         *)   CALLHOME_PORT=4334 ;;
     esac
     /usr/local/bin/setup_callhome.sh "$CALLHOME_HOST" "$CALLHOME_PORT" || exit 1
+fi
+
+# After every grant above, and placed ahead of them, so no grant can override it. On every
+# start, so the rules follow the variable instead of the saved config.
+read -ra PROTECTED_PATHS <<<"${NACM_PROTECTED_PATHS:-}"
+if ! /usr/local/bin/nacm_protect.sh "${PROTECTED_PATHS[@]}"; then
+    echo "Error: Setting up the NACM protected paths failed." >&2
+    exit 1
 fi
 
 # The port of every listen endpoint, defaults included.
