@@ -26,8 +26,9 @@ module expert-execution-extensions {
 
     typedef cpu_set {
         description "A set of CPU indexes, as a comma-separated list of indexes and inclusive
-                     ranges, for example '2,4-7'. The application also rejects CPUs the host does
-                     not provide, which is a deployment property and cannot be checked here.";
+                     ranges, for example '2,4-7'. Each range must be ascending, with upper bound
+                     b greater than lower bound a (b > a). The application also rejects CPUs the
+                     host does not provide, which is a deployment property and cannot be checked here.";
         type string { pattern '[0-9]+(-[0-9]+)?(,[0-9]+(-[0-9]+)?)*'; }
     }
 
