@@ -6,9 +6,19 @@ module trace-extensions {
     namespace "urn:ocudu-trace-extension:1.0";
     prefix "ocudu-trace";
 
+    import _3gpp-common-managed-element { prefix me3gpp; }
+    import _3gpp-nr-nrm-gnbcucpfunction { prefix gnbcucp3gpp; }
+    import _3gpp-nr-nrm-gnbdufunction { prefix gnbdu3gpp; }
+
     organization "Software Radio Systems Ltd";
     description "The module defines YANG extensions needed for OCUDU event tracing configuration
                  Copyright (c) 2024-2026 Software Radio Systems. All rights reserved.";
+    revision 2026-12-07 {
+        description "The gNB reads one 'trace' section, so where functions share a gNB config the
+                     common leaves (filename, max_tracing_events_per_file,
+                     nof_tracing_events_before_severe) exist only once: on the GNBCUCPFunction when
+                     present, else on the GNBDUFunction, else on the GNBCUUPFunction.";
+    }
     revision 2026-11-06 { description "Initial version"; }
 
     grouping trace_extensions_common_leaves {
@@ -46,15 +56,21 @@ module trace-extensions {
                      the cu_up unit registers (apps/units/o_cu_up/cu_up/cu_up_unit_config_cli11_schema.cpp).";
 
         container ocudu_trace_extensions {
-            uses trace_extensions_common_leaves;
+            uses trace_extensions_common_leaves {
+                when "not(/me3gpp:ManagedElement/gnbcucp3gpp:GNBCUCPFunction)"
+                   + " and not(/me3gpp:ManagedElement/gnbdu3gpp:GNBDUFunction)";
+            }
 
             container layers {
                 leaf cu_up_enable {
                     description "Enable tracing of the CU-UP executors.";
                     // The application refuses to start when CU-UP executor tracing is requested
-                    // without a trace file. This only checks the CU-UP function's own filename, so
-                    // in a gnb or cu deployment set the filename on this function as well.
-                    must ". = 'false' or ../../filename" {
+                    // without a trace file. Where another function owns the filename, this module
+                    // cannot name it without a circular import: cu-trace-consistency checks the
+                    // CU-CP's filename in a cu or gnb.
+                    must ". = 'false' or ../../filename"
+                       + " or /me3gpp:ManagedElement/gnbcucp3gpp:GNBCUCPFunction"
+                       + " or /me3gpp:ManagedElement/gnbdu3gpp:GNBDUFunction" {
                         error-message "cu_up_enable requires a trace filename.";
                     }
                     type boolean;
@@ -70,7 +86,9 @@ module trace-extensions {
                      option (apps/units/flexible_o_du).";
 
         container ocudu_trace_extensions {
-            uses trace_extensions_common_leaves;
+            uses trace_extensions_common_leaves {
+                when "not(/me3gpp:ManagedElement/gnbcucp3gpp:GNBCUCPFunction)";
+            }
 
             container layers {
                 leaf du_high_enable {

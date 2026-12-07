@@ -15,3 +15,4 @@ echo "Installing CU YANG modules ..."
 /usr/local/bin/setup_cuup.sh
 
 ensure_module /opt/dev/cu-qos-consistency.yang
+ensure_module /opt/dev/cu-trace-consistency.yang

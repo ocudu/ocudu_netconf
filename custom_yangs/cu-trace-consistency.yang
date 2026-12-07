@@ -1,0 +1,34 @@
+// SPDX-FileCopyrightText: Copyright (C) 2021-2026 Software Radio Systems Limited
+// SPDX-License-Identifier: BSD-3-Clause-Open-MPI
+
+module cu-trace-consistency {
+    yang-version 1.1;
+    namespace "urn:ocudu-cu-trace-consistency:1.0";
+    prefix "ocudu-cu-trace-consistency";
+
+    import _3gpp-common-managed-element { prefix me3gpp; }
+    import _3gpp-nr-nrm-gnbcucpfunction { prefix gnbcucp3gpp; }
+    import _3gpp-nr-nrm-gnbcuupfunction { prefix gnbcuup3gpp; }
+    import gnbcucpfunction-extensions { prefix ocudu-gnbcucpfunction; }
+    import gnbcuupfunction-extensions { prefix ocudu-gnbcuupfunction; }
+
+    organization "Software Radio Systems Ltd";
+    description "The module defines YANG extensions needed for OCUDU
+                 Copyright (c) 2024-2026 Software Radio Systems. All rights reserved.
+
+                 Installed where the CU-CP and CU-UP share one gNB config (cu, gnb). The trace
+                 filename then exists on the CU-CP only, and the gNB refuses to start when CU-UP
+                 executor tracing is requested without it.";
+
+    revision 2026-12-07 { description "Initial version"; }
+
+    deviation "/me3gpp:ManagedElement/gnbcuup3gpp:GNBCUUPFunction/ocudu-gnbcuupfunction:ocudu_gnbcuupfunction_extensions/ocudu-gnbcuupfunction:ocudu_trace_extensions/ocudu-gnbcuupfunction:layers/ocudu-gnbcuupfunction:cu_up_enable" {
+        deviate add {
+            must ". = 'false' or not(/me3gpp:ManagedElement/gnbcucp3gpp:GNBCUCPFunction) "
+               + "or /me3gpp:ManagedElement/gnbcucp3gpp:GNBCUCPFunction/ocudu-gnbcucpfunction:ocudu_gnbcucpfunction_extensions"
+               + "/ocudu-gnbcucpfunction:ocudu_trace_extensions/ocudu-gnbcucpfunction:filename" {
+                error-message "cu_up_enable requires a trace filename on the GNBCUCPFunction.";
+            }
+        }
+    }
+}
