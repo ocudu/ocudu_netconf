@@ -206,8 +206,12 @@ the rule-list `protected-nodes`, ahead of every grant, so the `o1-admin` permit-
 override them. An edit that touches a protected node fails with `access-denied`, and the
 datastore keeps its value. The Helm charts use this to pin the addresses that IPsec protects.
 
+So that no user can lift the protection first, the rule-list also denies every NETCONF write
+to the NACM configuration and the `<factory-reset>` RPC while the variable is set. The users
+and their grants come from the environment, so nothing needs to change them over NETCONF.
+
 Write each path with module names as prefixes where the module changes, and without
-predicates, so the rule covers every instance. Separate paths with spaces:
+predicates, so the rule covers every instance. Separate paths with spaces or newlines:
 
 ```
 $ docker run -it -p 830:830 -e NETCONF_SSH_USERNAME=odl -e NETCONF_SSH_PASSWORD=secret \

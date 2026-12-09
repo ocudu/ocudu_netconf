@@ -11,7 +11,8 @@ set -euo pipefail
 # Denies every NETCONF write (create, update, delete) to the given data nodes and to
 # everything below them, for every user. The rules live in the rule-list "protected-nodes",
 # placed before every other rule-list, so no grant (o1-admin's permit-all included) can
-# override them. Without paths the rule-list is removed.
+# override them. With paths, it also denies writes to NACM itself and <factory-reset>, so
+# the protection cannot be lifted first. Without paths the rule-list is removed.
 #
 # Each path is a schema node path in the JSON form: module names as prefixes, written where
 # the module changes, and no predicates, so the rule covers every instance. For example
@@ -98,6 +99,25 @@ for path in "$@"; do
       <action>deny</action>
     </rule>"
 done
+
+# Without these, any user the o1-admin permit-all covers could first edit NACM itself (drop
+# this rule-list, disable NACM, add an earlier permit-all) or empty running with a factory
+# reset, and then change the protected nodes.
+RULES="$RULES
+    <rule>
+      <name>protect-nacm</name>
+      <module-name>*</module-name>
+      <path xmlns:nacm=\"$NACM_NS\">/nacm:nacm</path>
+      <access-operations>create update delete</access-operations>
+      <action>deny</action>
+    </rule>
+    <rule>
+      <name>protect-factory-reset</name>
+      <module-name>ietf-factory-default</module-name>
+      <rpc-name>factory-reset</rpc-name>
+      <access-operations>exec</access-operations>
+      <action>deny</action>
+    </rule>"
 
 cat >"$XML" <<EOF
 <nacm xmlns="$NACM_NS" xmlns:yang="urn:ietf:params:xml:ns:yang:1">
