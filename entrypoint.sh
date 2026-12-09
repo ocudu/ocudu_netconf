@@ -73,7 +73,8 @@ Environment variables:
                     _3gpp-nr-nrm-gnbdufunction:GNBDUFunction/_3gpp-nr-nrm-ep:EP_F1C). NACM then
                     denies every NETCONF create, update and delete of those nodes and everything
                     below them, for every user, ahead of all other rules. While set, NACM
-                    itself cannot be changed and <factory-reset> is denied over NETCONF.
+                    and the NETCONF server config (SSH users, cert-to-name) cannot be
+                    changed and <factory-reset> is denied over NETCONF.
                     Applied on every start; unset removes the rules. Default: unset.
   NETCONF_LISTEN_TIMEOUT
                     Seconds the server gets to open all its listen ports after it starts; when one

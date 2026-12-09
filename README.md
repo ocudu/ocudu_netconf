@@ -207,8 +207,10 @@ override them. An edit that touches a protected node fails with `access-denied`,
 datastore keeps its value. The Helm charts use this to pin the addresses that IPsec protects.
 
 So that no user can lift the protection first, the rule-list also denies every NETCONF write
-to the NACM configuration and the `<factory-reset>` RPC while the variable is set. The users
-and their grants come from the environment, so nothing needs to change them over NETCONF.
+to the NACM configuration, to the NETCONF server configuration (its SSH users and TLS
+cert-to-name mappings, so nobody can add a login as the NACM recovery user) and the
+`<factory-reset>` RPC while the variable is set. The SSH users, the NACM users and their
+grants come from the environment, so nothing needs to change them over NETCONF.
 
 Write each path with module names as prefixes where the module changes, and without
 predicates, so the rule covers every instance. Separate paths with spaces or newlines:
