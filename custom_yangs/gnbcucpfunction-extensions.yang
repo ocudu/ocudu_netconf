@@ -1,4 +1,5 @@
 // SPDX-FileCopyrightText: Copyright (C) 2021-2026 Software Radio Systems Limited
+// SPDX-FileCopyrightText: Copyright (C) 2026 OCUDU contributors
 // SPDX-License-Identifier: BSD-3-Clause-Open-MPI
 
 module gnbcucpfunction-extensions {
@@ -27,6 +28,7 @@ module gnbcucpfunction-extensions {
     organization "Software Radio Systems Ltd";
     description "The module defines YANG extensions needed for OCUDU
                  Copyright (c) 2024-2026 Software Radio Systems. All rights reserved.";
+    revision 2026-12-12 { description "Add the state of a logical cell on NRCellCU: admin_state and cell_barred (cu_cp.logical_cells)"; }
     revision 2026-12-04 { description "Add buffer-pool-extensions subtree, on one function per ManagedElement"; }
     revision 2026-12-02 { description "Add expert-execution-extensions subtree; its shared main pool options exist only without a GNBDUFunction"; }
     revision 2026-11-26 { description "Add the F1AP and E1AP procedure timeouts (EP_F1C, EP_E1) and the xnap timers"; }
@@ -334,6 +336,38 @@ module gnbcucpfunction-extensions {
 
     deviation /me3gpp:ManagedElement/gnbcucp3gpp:GNBCUCPFunction/nrcellcu3gpp:NRCellCU/cesmf3gpp:CESManagementFunction/cesmf3gpp:attributes/cesmf3gpp:interRatEsDeactivationCandidateCellParameters {
         deviate replace { min-elements 0; }
+    }
+
+    // cu_cp.logical_cells[]: the administrative and barred state of a cell at the gNB-CU-CP.
+    // 3GPP models administrativeState on NRCellDU only, where it is the DU's own activation of
+    // the cell at start. The CU-CP locks and bars a cell on its own side (the cell_lock,
+    // cell_unlock, cell_bar and cell_unbar commands), so this state sits on the NRCellCU.
+    augment /me3gpp:ManagedElement/gnbcucp3gpp:GNBCUCPFunction/nrcellcu3gpp:NRCellCU/nrcellcu3gpp:attributes {
+        container ocudu_nrcellcu_extensions {
+            presence "The cells of this GNBCUCPFunction are declared to the gNB-CU-CP ('cu_cp.logical_cells').";
+            description "OCUDU state of a cell at the gNB-CU-CP: the 'cu_cp.logical_cells[]' entry whose
+                         sector_id is the cell's cellLocalId. While no NRCellCU carries this container, no
+                         cell is declared and the CU-CP activates every cell its DUs report. Once one does,
+                         every NRCellCU is declared, one without the container at the defaults (unlocked,
+                         not barred), and on a gNB every cell of its GNBDUFunction as well. Without a
+                         GNBDUFunction, a cell a DU reports that has no NRCellCU then stays locked.";
+
+            leaf admin_state {
+                description "Administrative state of the cell. The CU-CP does not activate a
+                             locked cell until it is unlocked.";
+                type enumeration {
+                    enum unlocked;
+                    enum locked;
+                }
+                default unlocked;
+            }
+
+            leaf cell_barred {
+                description "Intended MIB cellBarred state of the cell.";
+                type boolean;
+                default false;
+            }
+        }
     }
 
     augment /me3gpp:ManagedElement/gnbcucp3gpp:GNBCUCPFunction/ep3gpp:EP_NgC/ep3gpp:attributes {
