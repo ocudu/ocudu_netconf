@@ -520,8 +520,8 @@ SPDX-License-Identifier: BSD-3-Clause-Open-MPI
         <nRTAC>7</nRTAC>
         <arfcnDL>640000</arfcnDL>
         <arfcnUL>640000</arfcnUL>
-        <bSChannelBwDL>100</bSChannelBwDL>
-        <bSChannelBwUL>100</bSChannelBwUL>
+        <bSChannelBwDL>20</bSChannelBwDL>
+        <bSChannelBwUL>20</bSChannelBwUL>
         <rimRSMonitoringStartTime>1970-01-01T00:00:00Z</rimRSMonitoringStartTime>
         <rimRSMonitoringStopTime>1970-01-01T00:00:00Z</rimRSMonitoringStopTime>
         <rimRSMonitoringWindowDuration>1</rimRSMonitoringWindowDuration>
@@ -591,10 +591,10 @@ SPDX-License-Identifier: BSD-3-Clause-Open-MPI
               <nof_ul_slots>1</nof_ul_slots>
               <nof_ul_symbols>4</nof_ul_symbols>
               <pattern2>
-                <dl_ul_tx_period>10</dl_ul_tx_period>
-                <nof_dl_slots>6</nof_dl_slots>
+                <dl_ul_tx_period>5</dl_ul_tx_period>
+                <nof_dl_slots>2</nof_dl_slots>
                 <nof_dl_symbols>8</nof_dl_symbols>
-                <nof_ul_slots>3</nof_ul_slots>
+                <nof_ul_slots>2</nof_ul_slots>
                 <nof_ul_symbols>0</nof_ul_symbols>
               </pattern2>
             </ocudu_nrcelldu_tdd_extensions>
@@ -831,8 +831,8 @@ SPDX-License-Identifier: BSD-3-Clause-Open-MPI
         <nRTAC>7</nRTAC>
         <arfcnDL>640000</arfcnDL>
         <arfcnUL>640000</arfcnUL>
-        <bSChannelBwDL>100</bSChannelBwDL>
-        <bSChannelBwUL>100</bSChannelBwUL>
+        <bSChannelBwDL>20</bSChannelBwDL>
+        <bSChannelBwUL>20</bSChannelBwUL>
         <ssbFrequency>3000000</ssbFrequency>
         <ssbPeriodicity>10</ssbPeriodicity>
         <ssbSubCarrierSpacing>30</ssbSubCarrierSpacing>
